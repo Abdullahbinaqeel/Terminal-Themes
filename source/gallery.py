@@ -3,7 +3,7 @@ import json,pathlib,html
 from PIL import Image,ImageDraw
 R=pathlib.Path(__file__).resolve().parent.parent; SHOTS=R/'screenshots'; e=html.escape
 REPO='https://github.com/Abdullahbinaqeel/Terminal-Themes'; SITE='https://abdullahbinaqeel.github.io/Terminal-Themes/'
-INSTALL='npx terminal-themes'
+INSTALL='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
 GROUPS=[('flowers','Flowers',['lily','rose','jasmine','sunflower']),('elegant','Elegant',['koi','moth','tourbillon','jaali','medusa','deco']),('cars','Cars',['redline','blueprint','touge','truckart']),
  ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit'])]
 T={p.parent.name:json.loads(p.read_text(encoding='utf-8')) for p in (R/'themes').glob('*/theme.json')}
@@ -19,11 +19,11 @@ def card(g,n):
       f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
 chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
 COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
- ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme'),('theme claude off','Leave Claude Code alone'),('theme uninstall','Remove everything'),('npx terminal-themes@latest','Update')])
+ ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme'),('theme claude off','Leave Claude Code alone'),('theme uninstall','Remove everything'),('Install command again','Update')])
 cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
 SCRIPT='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
 FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
- ('Running scripts is disabled on this system','<p>PowerShell is blocking npx. This line installs the same thing:</p>'+cmd(SCRIPT)),
+ ('Running scripts is disabled on this system','<p>Install with this line, which works around it:</p>'+cmd(SCRIPT)),
  ('&ldquo;theme&rdquo; is not recognized','<p>Open a new tab. If it still happens, run the install command again.</p>'),
  ('The colours changed but the prompt did not','<p>Open a new tab. If the prompt is still plain, allow PowerShell to load your profile, then open another tab:</p>'+cmd('Set-ExecutionPolicy RemoteSigned -Scope CurrentUser')),
  ('One profile keeps its old colours','<p>That profile has its own colours in Windows Terminal. Open Settings, pick the profile, then Appearance, and reset them.</p>'),

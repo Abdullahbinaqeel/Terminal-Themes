@@ -42,7 +42,7 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <h1>Terminal Themes</h1>
 <p>40 illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <ol class="steps">
-<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
+<li><h2>Install</h2><button class="cmd" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
 <li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
 <li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
 </ol>
@@ -102,10 +102,10 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <div><dt>theme save &lt;name&gt;</dt><dd>Keep your own changes as a new theme</dd></div>
 <div><dt>theme claude off</dt><dd>Leave Claude Code alone</dd></div>
 <div><dt>theme uninstall</dt><dd>Remove everything</dd></div>
-<div><dt>npx terminal-themes@latest</dt><dd>Update</dd></div>
+<div><dt>Install command again</dt><dd>Update</dd></div>
 </dl></section>
 <section id="fixes"><h2>Fix a problem</h2>
-<details><summary>Running scripts is disabled on this system</summary><p>PowerShell is blocking npx. This line installs the same thing:</p><button class="cmd" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></details>
+<details><summary>Running scripts is disabled on this system</summary><p>Install with this line, which works around it:</p><button class="cmd" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></details>
 <details><summary>&ldquo;theme&rdquo; is not recognized</summary><p>Open a new tab. If it still happens, run the install command again.</p></details>
 <details><summary>The colours changed but the prompt did not</summary><p>Open a new tab. If the prompt is still plain, allow PowerShell to load your profile, then open another tab:</p><button class="cmd" data-c="Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"><span>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</span></button></details>
 <details><summary>One profile keeps its old colours</summary><p>That profile has its own colours in Windows Terminal. Open Settings, pick the profile, then Appearance, and reset them.</p></details>

@@ -23,7 +23,7 @@ You need Windows 10 or 11, [Windows Terminal](https://aka.ms/terminal) and [Node
 Run this in PowerShell:
 
 ```powershell
-npx terminal-themes
+irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
 ```
 
 Open a new tab and set a theme:
@@ -32,16 +32,10 @@ Open a new tab and set a theme:
 theme use lily
 ```
 
-Open another tab to see all of it. To install and set one in a single step: `npx terminal-themes lily`
+Open another tab to see all of it.
 
 <details>
 <summary>Other ways to install</summary>
-
-If PowerShell says that running scripts is disabled, use this line. It does the same:
-
-```powershell
-irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
-```
 
 From a downloaded copy:
 
@@ -69,7 +63,7 @@ Then open a new tab.
 | `theme claude off` | Leaves Claude Code alone (`on` to undo) |
 | `theme uninstall` | Removes everything |
 
-To update, run `npx terminal-themes@latest`. Themes you saved are kept.
+To update, run the install line again. Themes you saved are kept.
 
 ## Is it safe?
 
