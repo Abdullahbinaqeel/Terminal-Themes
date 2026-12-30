@@ -1,6 +1,6 @@
 {
   "name": "terminal-themes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "40 illustrated themes for Windows Terminal, PowerShell and Claude Code. Switch with one command.",
   "bin": { "terminal-themes": "cli.js" },
   "files": ["cli.js", "theme.js", "load.ps1", "install.ps1", "uninstall.ps1", "Themes.html", "themes", "screenshots", "!**/*.dll"],
