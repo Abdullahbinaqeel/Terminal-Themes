@@ -30,6 +30,11 @@ function Install-TerminalThemes($Source, $Theme, $NoClaude, $Root, $ProfilePath)
             foreach ($f in 'theme.js', 'load.ps1', 'uninstall.ps1', 'Themes.html', 'LICENSE') { Copy-Item "$Source\$f" $Root -Force }
             Copy-Item "$Source\screenshots\*" "$Root\screenshots" -Recurse -Force
             Copy-Item "$Source\themes\*" "$Root\themes" -Recurse -Force
+            # Downloaded files can all carry the same old date. A new one makes each theme compile its fresh version.
+            foreach ($t in Get-ChildItem "$Source\themes" -Directory) {
+                Get-ChildItem "$Root\themes\$($t.Name)" -Filter *.dll | Remove-Item -Force -ErrorAction SilentlyContinue
+                Get-ChildItem "$Root\themes\$($t.Name)" -Filter *.cs | ForEach-Object { $_.LastWriteTime = Get-Date }
+            }
         }
         Get-ChildItem $Root -Recurse -File -Include *.ps1, *.ps1xml, *.cs, *.js, *.html | Unblock-File
     } finally { if ($temp -and (Test-Path $temp)) { Remove-Item $temp -Recurse -Force } }

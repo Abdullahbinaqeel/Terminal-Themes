@@ -4,3 +4,5 @@ source/art/
 state.json
 current.txt
 backup/
+*.tgz
+node_modules/
