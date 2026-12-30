@@ -35,7 +35,7 @@ function ghosttyLink(on) {
 }
 // --- Terminal: asked through macOS itself, see terminal.js ---
 function terminal(...args) {
-  const r = spawnSync('/usr/bin/osascript', ['-l', 'JavaScript', path.join(__dirname, 'terminal.js'), ...args], { encoding: 'utf8', timeout: 30000 })
+  const r = spawnSync('/usr/bin/osascript', ['-l', 'JavaScript', path.join(__dirname, 'terminal.js'), ...args], { encoding: 'utf8', timeout: 120000 })
   if (r.status === 0) try { return JSON.parse(r.stdout) } catch {}
   if (process.env.TERMINAL_THEMES_DEBUG) console.error(r.error || r.stderr); return { failed: (r.stderr || r.error?.message || 'no answer').trim() }
 }

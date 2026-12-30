@@ -6,7 +6,7 @@ sw_vers; node -v; zsh --version; export TERMINAL_THEMES_DEBUG=1
 printf 'export MINE=1\n' > ~/.zshrc; mkdir -p ~/.claude; echo '{"theme":"dark"}' > ~/.claude/settings.json
 (brew install --cask iterm2 ghostty > "$out/brew.txt" 2>&1; echo "brew $?")
 npm pack --silent; tgz=$PWD/$(ls terminal-themes-*.tgz)
-(cd /tmp && npx --yes "$tgz" koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
+(cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
 ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
 echo '{"workspace":{"current_dir":"'$PWD'"}}' | COLUMNS=120 node ~/.terminal-themes/themes/koi/statusline.js | tee "$out/claude-bar.txt"; echo; ok "claude bar" "grep -q disk '$out/claude-bar.txt'"
 
@@ -21,19 +21,34 @@ OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|[0-9a-f]\{
 ok "no errors" "! grep -qE 'load.zsh:|_tt_[a-z]+:|Error' '$out/tab.txt'"; sleep 3; ok "no helper left" "! pgrep -f 'draw.js serve'"
 
 shot() { screencapture -x "$out/$1.png"; }
-say() { osascript -e "tell application \"Terminal\" to do script \"$1\" in front window"; }
-# Terminal
-osascript -e "tell application \"Terminal\" to do script \"cd '$PWD'\"" -e 'delay 5' -e 'tell application "Terminal" to activate' || bad=$((bad+1)); shot terminal-0
-for t in koi lily orbit mochi printout kapow-black; do say "theme use $t" > /dev/null; sleep 7; say "false" > /dev/null; sleep 2; shot "terminal-$t"; osascript -e 'tell application "Terminal" to get {name of current settings of selected tab of front window, name of default settings, count of windows}'; done
-osascript -e 'tell application "Terminal" to get name of every settings set'; ok "Terminal profile" "osascript -e 'tell application \"Terminal\" to get name of default settings' | grep -q 'Terminal Themes kapow-black'"
-osascript -e 'tell application "Terminal" to do script "echo second window"' > /dev/null; sleep 5; shot terminal-new
+await() { for i in $(seq 1 ${2:-45}); do [ -e "$1" ] && return 0; sleep 1; done; echo "BAD  waited too long for $1"; bad=$((bad+1)); return 1; }
+# Everything in Terminal runs inside Terminal, like for a real user: only then macOS allows it to change its own profiles.
+# New windows type the commands in /tmp/queue by themselves.
+cat > /tmp/rc <<'X'
+export MINE=1
+autoload -Uz add-zle-hook-widget; _q() { [[ -s /tmp/queue ]] || return 0; BUFFER=$(head -1 /tmp/queue); sed -i '' 1d /tmp/queue; zle accept-line }; zle -N _q; add-zle-hook-widget line-init _q
+X
+{ cat /tmp/rc; sed 1d ~/.zshrc; } > /tmp/rc2; cp /tmp/rc2 ~/.zshrc; queue() { printf '%s\n' "git status --short | head -3" "sleep 2" "false" > /tmp/queue; }
+cat > /tmp/inside.command <<X
+#!/bin/bash
+export TERMINAL_THEMES_DEBUG=1; N='$(command -v node)'; T=\$HOME/.terminal-themes; exec > '$out/inside.txt' 2>&1; echo "\$TERM_PROGRAM \$TERM_PROGRAM_VERSION colours: \$COLORTERM"
+ask() { osascript -e 'with timeout of 10 seconds' -e "tell application \"Terminal\" to \$1" -e 'end timeout'; }
+ask 'get {name of default settings, name of startup settings, name of every settings set}'
+for t in koi lily orbit mochi printout kapow-black off; do
+  if [ \$t = off ]; then time "\$N" \$T/theme.js off; else time "\$N" \$T/theme.js use \$t; fi; ask 'get {name of default settings, count of windows, name of current settings of selected tab of front window}'
+  touch /tmp/ready-\$t; for i in \$(seq 1 40); do [ -e /tmp/seen-\$t ] && break; sleep 1; done
+done
+ask 'get name of every settings set'; touch /tmp/inside-done
+X
+chmod +x /tmp/inside.command; open -a Terminal /tmp/inside.command; sleep 6; shot terminal-0
+for t in koi lily orbit mochi printout kapow-black off; do await /tmp/ready-$t || break; queue; open -a Terminal "$PWD"; sleep 9; shot "terminal-$t"; touch /tmp/seen-$t; done
+await /tmp/inside-done 20; cat "$out/inside.txt"
+for t in koi lily orbit mochi printout kapow-black; do ok "Terminal takes $t" "grep -q '^Terminal Themes $t, ' '$out/inside.txt'"; done
+ok "off: Terminal" "tail -1 '$out/inside.txt' | grep -vq 'Terminal Themes'"; ok "off: Claude" "grep -q '\"dark\"' ~/.claude/settings.json"
+pkill -x Terminal; sleep 2
 # iTerm2 and Ghostty
-defaults write com.googlecode.iterm2 SUEnableAutomaticChecks -bool false; defaults write com.googlecode.iterm2 NoSyncTipsDisabled -bool true
-osascript -e 'tell application "Terminal" to set miniaturized of every window to true'
-for a in iTerm Ghostty; do open -a $a; sleep 12; shot "$a-1"; node ~/.terminal-themes/theme.js use lily; [ $a = iTerm ] && { osascript -e 'tell application "iTerm2" to create window with default profile'; }; sleep 5; shot "$a-2"; osascript -e "tell application \"$a\" to quit" > /dev/null 2>&1; pkill -x $a; sleep 2; done
+node ~/.terminal-themes/theme.js use koi; defaults write com.googlecode.iterm2 SUEnableAutomaticChecks -bool false; defaults write com.googlecode.iterm2 NoSyncTipsDisabled -bool true
+for a in iTerm Ghostty; do for t in koi mochi; do node ~/.terminal-themes/theme.js use $t; queue; open -a $a "$PWD"; sleep 13; shot "$a-$t"; pkill -x $a; pkill -x iTerm2; pkill -ix ghostty; sleep 2; done; done
 /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config; ok "Ghostty config" "[ $? = 0 ]"
-
-say "theme off" > /dev/null; sleep 6; osascript -e 'tell application "Terminal" to get name of every settings set'; osascript -e 'tell application "Terminal" to set miniaturized of front window to false'; sleep 1; shot terminal-off
-ok "off: Terminal" "! osascript -e 'tell application \"Terminal\" to get name of default settings' | grep -q Themes"; ok "off: Claude" "grep -q '\"dark\"' ~/.claude/settings.json"
-node ~/.terminal-themes/mac/install.js uninstall; ok "uninstall" "[ ! -e ~/.terminal-themes ] && [ \"\$(cat ~/.zshrc)\" = 'export MINE=1' ]"
+node ~/.terminal-themes/mac/install.js uninstall; ok "uninstall" "[ ! -e ~/.terminal-themes ] && cmp -s ~/.zshrc /tmp/rc"
 echo "$bad problems"; [ $bad = 0 ]
