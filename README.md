@@ -2,7 +2,9 @@
 
 40 illustrated themes for **Windows Terminal** and **PowerShell**, switched with one command. If you use **Claude Code**, it gets the same look.
 
-![Six of the themes](screenshots/cover.jpg)
+**See them all: [abdullahbinaqeel.github.io/Terminal-Themes](https://abdullahbinaqeel.github.io/Terminal-Themes/)**
+
+[![Six of the themes](screenshots/cover.jpg)](https://abdullahbinaqeel.github.io/Terminal-Themes/)
 
 Each theme changes:
 
@@ -18,20 +20,30 @@ Nothing glows, blinks or moves.
 
 You need Windows 10 or 11, [Windows Terminal](https://aka.ms/terminal) and [Node.js](https://nodejs.org) 18 or newer (`winget install OpenJS.NodeJS.LTS`). No administrator rights.
 
-Paste this in PowerShell:
+Run this in PowerShell:
+
+```powershell
+npx terminal-themes
+```
+
+Open a new tab and set a theme:
+
+```powershell
+theme use lily
+```
+
+Open another tab to see all of it. To install and set one in a single step: `npx terminal-themes lily`
+
+<details>
+<summary>Other ways to install</summary>
+
+If PowerShell says that running scripts is disabled, use this line. It does the same:
 
 ```powershell
 irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
 ```
 
-Then try one, and open a new tab:
-
-```powershell
-theme random
-```
-
-<details>
-<summary>Install from a downloaded copy instead</summary>
+From a downloaded copy:
 
 ```powershell
 git clone https://github.com/Abdullahbinaqeel/Terminal-Themes.git
@@ -57,7 +69,7 @@ Then open a new tab.
 | `theme claude off` | Leaves Claude Code alone (`on` to undo) |
 | `theme uninstall` | Removes everything |
 
-To update, run the install line again. Themes you saved are kept.
+To update, run `npx terminal-themes@latest`. Themes you saved are kept.
 
 ## Is it safe?
 

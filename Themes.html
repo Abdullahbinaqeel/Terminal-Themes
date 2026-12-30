@@ -13,11 +13,13 @@ button{font:inherit;color:inherit;cursor:pointer} :focus-visible{outline:2px sol
 main,header{max-width:1560px;margin:auto;padding-inline:clamp(18px,4vw,56px)}
 header{padding-block:clamp(40px,7vw,88px) 40px}
 h1{font:600 clamp(34px,5vw,60px)/1.05 var(--mono);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
-header>p{margin:0 0 28px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}
-.install{display:flex;width:fit-content;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.install code{flex:1;min-width:0;padding:15px 18px;font:14px/1.5 var(--mono);overflow-x:auto;white-space:nowrap}
-.install button{background:#f0f0f2;color:#000;border:0;padding:0 22px;font-weight:600;min-width:98px} .install button:hover{background:#fff} .install button:focus-visible{outline-offset:-5px;outline-color:#000}
-header>.note{font-size:15px;margin:14px 0 0;max-width:80ch} .note code{font-family:var(--mono);font-size:13.5px;color:#f0f0f2}
+header>p{margin:0 0 40px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}
+.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 32px} .steps li{counter-increment:s} .steps h2::before{content:counter(s) ". "} .steps p{margin:12px 0 0;color:var(--quiet);font-size:15px;max-width:44ch}
+.cmd{display:block;width:100%;margin-top:12px;background:#000;border:1px solid #4a4a52;border-radius:12px;padding:15px 18px;font:16px/1.5 var(--mono);text-align:left;overflow-wrap:anywhere} .cmd:hover{border-color:#fff}
+.help{border-top:1px solid var(--line);max-width:1560px;margin:auto;padding:56px clamp(18px,4vw,56px) 90px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:56px 64px} .help section{min-width:0;scroll-margin-top:80px} .help>section>h2{font-size:24px;margin-bottom:18px}
+dl{margin:0} dl div{display:grid;grid-template-columns:minmax(0,15em) 1fr;gap:4px 20px;padding:11px 0;border-top:1px solid var(--line)} dt{font:15px/1.5 var(--mono)} dd{margin:0;color:var(--quiet)}
+details{border-top:1px solid var(--line)} summary{cursor:pointer;padding:12px 0} details p{margin:0 0 14px;color:var(--quiet);max-width:64ch} details .cmd{margin:0 0 18px;font-size:14px}
+header>.note{font-size:15px;margin:26px 0 0;max-width:80ch} .note a{margin-left:14px}
 nav{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line)}
 nav>div{max-width:1560px;margin:auto;padding:12px clamp(18px,4vw,56px);display:flex;gap:8px 28px;flex-wrap:wrap;align-items:center}
 nav span{display:flex;gap:4px;flex-wrap:wrap} nav button{background:none;border:0;border-radius:99px;padding:7px 14px;color:var(--quiet);font-size:15px}
@@ -25,21 +27,26 @@ nav button:hover{color:#fff} nav button[aria-pressed=true]{background:#f0f0f2;co
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:52px 32px;padding-block:36px 100px}
 article{min-width:0} article[hidden]{display:none}
 .shot{width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--b);margin-bottom:14px;display:block} .shot:hover{border-color:var(--a)} .shot img{display:block;width:100%;height:auto;aspect-ratio:989/602;object-fit:cover;object-position:top}
+html{scroll-behavior:smooth} @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 h2{font:600 18px/1.3 var(--mono);margin:0;letter-spacing:-.01em} article p{margin:2px 0 14px;color:var(--quiet);font-size:15px}
 .use{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--b);color:var(--f);border:1px solid var(--line);border-radius:10px;padding:11px 15px;font:14px/1.4 var(--mono);text-align:left} .use:hover{border-color:var(--a)}
 .dots{display:flex;gap:6px} .dots i{width:11px;height:11px;border-radius:50%}
 dialog{border:0;padding:0;background:none;color:#fff;max-width:min(1100px,94vw);width:100%;margin:auto} dialog::backdrop{background:rgba(0,0,0,.88)} dialog img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
 dialog div{display:flex;gap:10px;align-items:center;padding-top:14px} dialog b{flex:1;font:600 17px var(--mono)} dialog button{background:#000;border:1px solid #4a4a52;border-radius:99px;padding:8px 18px} dialog button:hover{border-color:#fff}
 footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:var(--quiet);font-size:15px;text-align:center}
-@media(max-width:560px){.install{flex-direction:column}.install button{padding:12px}nav{position:static}#count{margin-left:0}dialog b{font-size:15px}dialog button{padding:8px 13px}}
+@media(max-width:560px){dl div{grid-template-columns:1fr}nav{position:static}#count{margin-left:0}dialog b{font-size:15px}dialog button{padding:8px 13px}}
 </style>
 </head>
 <body>
 <header>
 <h1>Terminal Themes</h1>
 <p>40 illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
-<div class="install"><code id="cmd">irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</code><button data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex">Copy</button></div>
-<p class="note">Paste it in PowerShell. Then click any theme below to copy its command, or try <code>theme random</code>. Your own look comes back with <code>theme off</code>. <a href="https://github.com/Abdullahbinaqeel/Terminal-Themes#readme">How it works</a></p>
+<ol class="steps">
+<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
+<li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
+<li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
+</ol>
+<p class="note">Click any command to copy it. <a href="#commands">All commands</a> <a href="#fixes">Fix a problem</a> <a href="https://github.com/Abdullahbinaqeel/Terminal-Themes">GitHub</a></p>
 </header>
 <nav aria-label="Filter themes"><div><span id="groups"><button data-g="" aria-pressed="true">All</button><button data-g="flowers" aria-pressed="false">Flowers</button><button data-g="elegant" aria-pressed="false">Elegant</button><button data-g="cars" aria-pressed="false">Cars</button><button data-g="code" aria-pressed="false">Code</button><button data-g="play" aria-pressed="false">Play</button><button data-g="cute" aria-pressed="false">Cute</button><button data-g="art" aria-pressed="false">Art</button><button data-g="space" aria-pressed="false">Space</button></span><span id="looks"><button data-l="black" aria-pressed="false">Black</button><button data-l="colour" aria-pressed="false">Colour</button></span><span id="count" aria-live="polite">40 themes</span></div></nav>
 <main>
@@ -84,6 +91,30 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <article data-g="space" data-l="black" style="--b:#000000;--a:#FF8A3D;--f:#F1EDE4"><button class="shot" aria-label="See orbit larger"><img src="screenshots/orbit.webp" width="989" height="602" alt="orbit: Colour planets on pure black" loading="lazy"></button><h2>orbit</h2><p>Colour planets on pure black</p><button class="use" data-c="theme use orbit"><span>theme use orbit</span><span class="dots" aria-hidden="true"><i style="background:#F0605A"></i><i style="background:#F6A55C"></i><i style="background:#9CC98A"></i><i style="background:#7CC4C4"></i><i style="background:#7FB7D4"></i><i style="background:#B9A2EA"></i></span></button></article>
 <article data-g="space" data-l="black" style="--b:#000000;--a:#E9CF9A;--f:#FCF8F1"><button class="shot" aria-label="See orbit-black larger"><img src="screenshots/orbit-black.webp" width="989" height="602" alt="orbit-black: Ringed planet in pale gold" loading="lazy"></button><h2>orbit-black</h2><p>Ringed planet in pale gold</p><button class="use" data-c="theme use orbit-black"><span>theme use orbit-black</span><span class="dots" aria-hidden="true"><i style="background:#F0706A"></i><i style="background:#E9B872"></i><i style="background:#9CC98A"></i><i style="background:#7CC4C4"></i><i style="background:#7FB7D4"></i><i style="background:#B9A2EA"></i></span></button></article>
 </main>
+<div class="help">
+<section id="commands"><h2>All commands</h2><dl>
+<div><dt>theme list</dt><dd>Every theme, by group</dd></div>
+<div><dt>theme gallery</dt><dd>See them in your browser</dd></div>
+<div><dt>theme use &lt;name&gt;</dt><dd>Set a theme</dd></div>
+<div><dt>theme random</dt><dd>Set a surprise one</dd></div>
+<div><dt>theme back</dt><dd>Return to the theme before</dd></div>
+<div><dt>theme off</dt><dd>Bring your own look back</dd></div>
+<div><dt>theme save &lt;name&gt;</dt><dd>Keep your own changes as a new theme</dd></div>
+<div><dt>theme claude off</dt><dd>Leave Claude Code alone</dd></div>
+<div><dt>theme uninstall</dt><dd>Remove everything</dd></div>
+<div><dt>npx terminal-themes@latest</dt><dd>Update</dd></div>
+</dl></section>
+<section id="fixes"><h2>Fix a problem</h2>
+<details><summary>Running scripts is disabled on this system</summary><p>PowerShell is blocking npx. This line installs the same thing:</p><button class="cmd" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></details>
+<details><summary>&ldquo;theme&rdquo; is not recognized</summary><p>Open a new tab. If it still happens, run the install command again.</p></details>
+<details><summary>The colours changed but the prompt did not</summary><p>Open a new tab. If the prompt is still plain, allow PowerShell to load your profile, then open another tab:</p><button class="cmd" data-c="Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"><span>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</span></button></details>
+<details><summary>One profile keeps its old colours</summary><p>That profile has its own colours in Windows Terminal. Open Settings, pick the profile, then Appearance, and reset them.</p></details>
+<details><summary>I use Oh My Posh or Starship</summary><p>Only one prompt can be active, and the last one in your PowerShell profile wins. Move the terminal-themes block to the start to keep yours and use only the colours and backgrounds.</p></details>
+<details><summary>I see small boxes instead of symbols</summary><p>Update Windows Terminal. The font it needs, Cascadia Mono, comes with it.</p></details>
+<details><summary>Claude Code did not change</summary><p>Close it and start it again.</p></details>
+<details><summary>I want everything back as it was</summary><p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p><button class="cmd" data-c="theme off"><span>theme off</span></button></details>
+</section>
+</div>
 <footer>Free and open source, <a href="https://github.com/Abdullahbinaqeel/Terminal-Themes">on GitHub</a></footer>
 <dialog aria-label="Theme preview"><img alt=""><div><b></b><button data-s="-1">Previous</button><button data-s="1">Next</button><button data-s="0">Close</button></div></dialog>
 <script>

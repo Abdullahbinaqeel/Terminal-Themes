@@ -1,5 +1,12 @@
 # Fixes
 
+**`npx` cannot be loaded because running scripts is disabled**
+Use this line instead. It installs the same thing:
+
+```powershell
+irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
+```
+
 **`theme` is not recognized**
 Open a new tab. If that does not help, run the install line again.
 

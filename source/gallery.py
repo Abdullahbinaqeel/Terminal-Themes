@@ -3,7 +3,7 @@ import json,pathlib,html
 from PIL import Image,ImageDraw
 R=pathlib.Path(__file__).resolve().parent.parent; SHOTS=R/'screenshots'; e=html.escape
 REPO='https://github.com/Abdullahbinaqeel/Terminal-Themes'; SITE='https://abdullahbinaqeel.github.io/Terminal-Themes/'
-INSTALL='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
+INSTALL='npx terminal-themes'
 GROUPS=[('flowers','Flowers',['lily','rose','jasmine','sunflower']),('elegant','Elegant',['koi','moth','tourbillon','jaali','medusa','deco']),('cars','Cars',['redline','blueprint','touge','truckart']),
  ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit'])]
 T={p.parent.name:json.loads(p.read_text(encoding='utf-8')) for p in (R/'themes').glob('*/theme.json')}
@@ -18,6 +18,19 @@ def card(g,n):
       f'<button class="shot" aria-label="See {n} larger"><img src="screenshots/{n}.webp" width="{w}" height="{h}" alt="{n}: {about}" loading="lazy"></button>'
       f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
 chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
+COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
+ ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme'),('theme claude off','Leave Claude Code alone'),('theme uninstall','Remove everything'),('npx terminal-themes@latest','Update')])
+cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
+SCRIPT='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
+FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
+ ('Running scripts is disabled on this system','<p>PowerShell is blocking npx. This line installs the same thing:</p>'+cmd(SCRIPT)),
+ ('&ldquo;theme&rdquo; is not recognized','<p>Open a new tab. If it still happens, run the install command again.</p>'),
+ ('The colours changed but the prompt did not','<p>Open a new tab. If the prompt is still plain, allow PowerShell to load your profile, then open another tab:</p>'+cmd('Set-ExecutionPolicy RemoteSigned -Scope CurrentUser')),
+ ('One profile keeps its old colours','<p>That profile has its own colours in Windows Terminal. Open Settings, pick the profile, then Appearance, and reset them.</p>'),
+ ('I use Oh My Posh or Starship','<p>Only one prompt can be active, and the last one in your PowerShell profile wins. Move the terminal-themes block to the start to keep yours and use only the colours and backgrounds.</p>'),
+ ('I see small boxes instead of symbols','<p>Update Windows Terminal. The font it needs, Cascadia Mono, comes with it.</p>'),
+ ('Claude Code did not change','<p>Close it and start it again.</p>'),
+ ('I want everything back as it was','<p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p>'+cmd('theme off'))])
 page=f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,11 +46,13 @@ button{{font:inherit;color:inherit;cursor:pointer}} :focus-visible{{outline:2px 
 main,header{{max-width:1560px;margin:auto;padding-inline:clamp(18px,4vw,56px)}}
 header{{padding-block:clamp(40px,7vw,88px) 40px}}
 h1{{font:600 clamp(34px,5vw,60px)/1.05 var(--mono);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}}
-header>p{{margin:0 0 28px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}}
-.install{{display:flex;width:fit-content;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden}}
-.install code{{flex:1;min-width:0;padding:15px 18px;font:14px/1.5 var(--mono);overflow-x:auto;white-space:nowrap}}
-.install button{{background:#f0f0f2;color:#000;border:0;padding:0 22px;font-weight:600;min-width:98px}} .install button:hover{{background:#fff}} .install button:focus-visible{{outline-offset:-5px;outline-color:#000}}
-header>.note{{font-size:15px;margin:14px 0 0;max-width:80ch}} .note code{{font-family:var(--mono);font-size:13.5px;color:#f0f0f2}}
+header>p{{margin:0 0 40px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}}
+.steps{{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 32px}} .steps li{{counter-increment:s}} .steps h2::before{{content:counter(s) ". "}} .steps p{{margin:12px 0 0;color:var(--quiet);font-size:15px;max-width:44ch}}
+.cmd{{display:block;width:100%;margin-top:12px;background:#000;border:1px solid #4a4a52;border-radius:12px;padding:15px 18px;font:16px/1.5 var(--mono);text-align:left;overflow-wrap:anywhere}} .cmd:hover{{border-color:#fff}}
+.help{{border-top:1px solid var(--line);max-width:1560px;margin:auto;padding:56px clamp(18px,4vw,56px) 90px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:56px 64px}} .help section{{min-width:0;scroll-margin-top:80px}} .help>section>h2{{font-size:24px;margin-bottom:18px}}
+dl{{margin:0}} dl div{{display:grid;grid-template-columns:minmax(0,15em) 1fr;gap:4px 20px;padding:11px 0;border-top:1px solid var(--line)}} dt{{font:15px/1.5 var(--mono)}} dd{{margin:0;color:var(--quiet)}}
+details{{border-top:1px solid var(--line)}} summary{{cursor:pointer;padding:12px 0}} details p{{margin:0 0 14px;color:var(--quiet);max-width:64ch}} details .cmd{{margin:0 0 18px;font-size:14px}}
+header>.note{{font-size:15px;margin:26px 0 0;max-width:80ch}} .note a{{margin-left:14px}}
 nav{{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line)}}
 nav>div{{max-width:1560px;margin:auto;padding:12px clamp(18px,4vw,56px);display:flex;gap:8px 28px;flex-wrap:wrap;align-items:center}}
 nav span{{display:flex;gap:4px;flex-wrap:wrap}} nav button{{background:none;border:0;border-radius:99px;padding:7px 14px;color:var(--quiet);font-size:15px}}
@@ -45,26 +60,39 @@ nav button:hover{{color:#fff}} nav button[aria-pressed=true]{{background:#f0f0f2
 main{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:52px 32px;padding-block:36px 100px}}
 article{{min-width:0}} article[hidden]{{display:none}}
 .shot{{width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--b);margin-bottom:14px;display:block}} .shot:hover{{border-color:var(--a)}} .shot img{{display:block;width:100%;height:auto;aspect-ratio:989/602;object-fit:cover;object-position:top}}
+html{{scroll-behavior:smooth}} @media(prefers-reduced-motion:reduce){{html{{scroll-behavior:auto}}}}
 h2{{font:600 18px/1.3 var(--mono);margin:0;letter-spacing:-.01em}} article p{{margin:2px 0 14px;color:var(--quiet);font-size:15px}}
 .use{{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--b);color:var(--f);border:1px solid var(--line);border-radius:10px;padding:11px 15px;font:14px/1.4 var(--mono);text-align:left}} .use:hover{{border-color:var(--a)}}
 .dots{{display:flex;gap:6px}} .dots i{{width:11px;height:11px;border-radius:50%}}
 dialog{{border:0;padding:0;background:none;color:#fff;max-width:min(1100px,94vw);width:100%;margin:auto}} dialog::backdrop{{background:rgba(0,0,0,.88)}} dialog img{{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}}
 dialog div{{display:flex;gap:10px;align-items:center;padding-top:14px}} dialog b{{flex:1;font:600 17px var(--mono)}} dialog button{{background:#000;border:1px solid #4a4a52;border-radius:99px;padding:8px 18px}} dialog button:hover{{border-color:#fff}}
 footer{{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:var(--quiet);font-size:15px;text-align:center}}
-@media(max-width:560px){{.install{{flex-direction:column}}.install button{{padding:12px}}nav{{position:static}}#count{{margin-left:0}}dialog b{{font-size:15px}}dialog button{{padding:8px 13px}}}}
+@media(max-width:560px){{dl div{{grid-template-columns:1fr}}nav{{position:static}}#count{{margin-left:0}}dialog b{{font-size:15px}}dialog button{{padding:8px 13px}}}}
 </style>
 </head>
 <body>
 <header>
 <h1>Terminal Themes</h1>
 <p>{N} illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
-<div class="install"><code id="cmd">{e(INSTALL)}</code><button data-c="{e(INSTALL)}">Copy</button></div>
-<p class="note">Paste it in PowerShell. Then click any theme below to copy its command, or try <code>theme random</code>. Your own look comes back with <code>theme off</code>. <a href="{REPO}#readme">How it works</a></p>
+<ol class="steps">
+<li><h2>Install</h2><button class="cmd" data-c="{e(INSTALL)}"><span>{e(INSTALL)}</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
+<li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
+<li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
+</ol>
+<p class="note">Click any command to copy it. <a href="#commands">All commands</a> <a href="#fixes">Fix a problem</a> <a href="{REPO}">GitHub</a></p>
 </header>
 <nav aria-label="Filter themes"><div><span id="groups"><button data-g="" aria-pressed="true">All</button>{chips}</span><span id="looks"><button data-l="black" aria-pressed="false">Black</button><button data-l="colour" aria-pressed="false">Colour</button></span><span id="count" aria-live="polite">{N} themes</span></div></nav>
 <main>
 {chr(10).join(card(g,n) for g,n in order)}
 </main>
+<div class="help">
+<section id="commands"><h2>All commands</h2><dl>
+{COMMANDS}
+</dl></section>
+<section id="fixes"><h2>Fix a problem</h2>
+{FIXES}
+</section>
+</div>
 <footer>Free and open source, <a href="{REPO}">on GitHub</a></footer>
 <dialog aria-label="Theme preview"><img alt=""><div><b></b><button data-s="-1">Previous</button><button data-s="1">Next</button><button data-s="0">Close</button></div></dialog>
 <script>

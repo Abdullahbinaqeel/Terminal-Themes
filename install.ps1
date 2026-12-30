@@ -1,4 +1,5 @@
 # Installs Terminal Themes for the current user. No administrator rights needed.
+#   npx terminal-themes
 #   irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
 # or, from a downloaded copy:
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 [-Theme lily] [-NoClaude]
@@ -77,6 +78,6 @@ function Install-TerminalThemes($Source, $Theme, $NoClaude, $Root, $ProfilePath)
     function global:theme { if ($args.Count -and $args[0] -eq 'uninstall') { & "$TerminalThemes\uninstall.ps1"; return }; node "$TerminalThemes\theme.js" @args }
     if ($NoClaude) { theme claude off }
     if (-not $Theme -and (Test-Path "$Root\current.txt")) { & $say 'Updated. Open a new tab to see it.'; return }
-    if ($Theme) { theme use $Theme } else { & $say 'Installed. Try one:'; & $say ''; & $say '  theme random         a surprise'; & $say '  theme gallery        see all of them'; & $say '  theme use lily       pick one'; & $say '' }
+    if ($Theme) { theme use $Theme } else { & $say 'Installed. Open a new tab, then try one:'; & $say ''; & $say '  theme random         a surprise'; & $say '  theme gallery        see all of them'; & $say '  theme use lily       pick one'; & $say '' }
 }
 Install-TerminalThemes $PSScriptRoot $Theme $NoClaude $Root $ProfilePath
