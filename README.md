@@ -26,7 +26,7 @@ Run this in PowerShell:
 npx terminal-themes
 ```
 
-npm is still checking this new package. Until it works, use this:
+If PowerShell blocks it, use this instead:
 
 ```powershell
 irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
@@ -38,7 +38,7 @@ Open a new tab and set a theme:
 theme use lily
 ```
 
-Open another tab to see all of it.
+Open another tab to see all of it. To install and set a theme in one step: `npx terminal-themes lily`
 
 <details>
 <summary>Other ways to install</summary>
@@ -69,7 +69,7 @@ Then open a new tab.
 | `theme claude off` | Leaves Claude Code alone (`on` to undo) |
 | `theme uninstall` | Removes everything |
 
-To update, run the install line again. Themes you saved are kept.
+To update, run `npx terminal-themes@latest`. Themes you saved are kept.
 
 ## Is it safe?
 
