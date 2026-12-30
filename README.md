@@ -1,6 +1,6 @@
 # Terminal Themes
 
-40 illustrated themes for **Windows Terminal** and **PowerShell**, switched with one command. If you use **Claude Code**, it gets the same look.
+40 illustrated themes for your terminal on **Windows** and **Mac**, switched with one command. If you use **Claude Code**, it gets the same look.
 
 **See them all: [abdullahbinaqeel.github.io/Terminal-Themes](https://abdullahbinaqeel.github.io/Terminal-Themes/)**
 
@@ -11,12 +11,12 @@ Each theme changes:
 - **The window:** background picture, colours, font and tab bar
 - **The prompt:** full path, git branch and changes, how long a command took
 - **Live readings:** time, cpu, memory, disk space and battery, always in view
-- **File lists and errors:** easier to read
+- **File lists and errors:** easier to read (Windows)
 - **Claude Code:** matching colours and status line
 
 Nothing glows, blinks or moves.
 
-## Install
+## Install on Windows
 
 You need Windows 10 or 11, [Windows Terminal](https://aka.ms/terminal) and [Node.js](https://nodejs.org) 18 or newer (`winget install OpenJS.NodeJS.LTS`). No administrator rights.
 
@@ -55,6 +55,16 @@ Then open a new tab.
 
 </details>
 
+## Install on a Mac
+
+Works with **Terminal**, **iTerm2** and **Ghostty**, in zsh, the shell every Mac starts with. You need [Node.js](https://nodejs.org) 18 or newer (`brew install node`).
+
+```sh
+npx terminal-themes
+```
+
+Open a new tab and set a theme with `theme use lily`. iTerm2 and Ghostty look best. Terminal shows the exact colours from macOS 26 on, and close ones before that.
+
 ## Commands
 
 | Command | What it does |
@@ -65,7 +75,7 @@ Then open a new tab.
 | `theme random` | Picks one for you |
 | `theme back` | Returns to the theme before |
 | `theme off` | Brings your own look back |
-| `theme save my-lily` | Keeps your own changes as a new theme |
+| `theme save my-lily` | Keeps your own changes as a new theme (Windows) |
 | `theme claude off` | Leaves Claude Code alone (`on` to undo) |
 | `theme uninstall` | Removes everything |
 

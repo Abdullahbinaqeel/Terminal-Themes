@@ -5,8 +5,8 @@ let d = {}
 try { d = JSON.parse(fs.readFileSync(0, 'utf8')) } catch {}
 const rgb = hex => [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)).join(';')
 const c = (hex, t) => `\x1b[38;2;${rgb(hex)}m${t}\x1b[39m`
-// Windows Terminal and VS Code draw the rounded ends themselves; elsewhere use plain text
-const round = true && (process.env.WT_SESSION || process.env.TERM_PROGRAM === 'vscode')
+// These terminals draw the rounded ends themselves; elsewhere use plain text
+const round = true && (process.env.WT_SESSION || /^(vscode|iTerm\.app|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || ''))
 const FILL = '330816', OFF = '7A2F42', RAIL = 'A0475A', DIM = 'DDAF98', BAR = (n,k,low,c)=>[...Array(n).keys()].map(i=>i<k?c(low||['FFC81F','FF6FA8','3FD0B0','FF8A2B','7DB6FF'][i%5],'◆'):c(OFF,'◇')).join('')
 const capsule = t => round ? `\x1b[38;2;${rgb(FILL)}m\ue0b6\x1b[48;2;${rgb(FILL)}m${t}\x1b[49m\x1b[38;2;${rgb(FILL)}m\ue0b4\x1b[39m` : t
 const cwd = d.workspace?.current_dir || d.cwd || process.cwd()
@@ -49,12 +49,17 @@ for (const [key, label] of [['five_hour', '5h limit'], ['seven_day', 'week limit
   const u = d.rate_limits?.[key]?.used_percentage
   if (typeof u === 'number') info.push([label, u / 100, `${Math.round(u)}%`, u >= 80])
 }
-const roots = ['C:\\'], here = path.parse(cwd).root.toUpperCase().replace('/', '\\')
+const mac = process.platform === 'darwin', roots = mac ? ['/'] : ['C:\\'], here = path.parse(cwd).root.toUpperCase().replace('/', '\\')
 if (/^[A-Z]:\\$/.test(here) && here !== 'C:\\') roots.push(here)
 for (const r of roots) {
-  try { const s = fs.statfsSync(r), f = s.bavail / s.blocks; info.push([r.slice(0, 2), 1 - f, `${Math.round(gb(s.bavail * s.bsize))} GB`, f < 0.1]) } catch {}
+  try { const s = fs.statfsSync(r), f = s.bavail / s.blocks; info.push([mac ? 'disk' : r.slice(0, 2), 1 - f, `${Math.round(gb(s.bavail * s.bsize))} GB`, f < 0.1]) } catch {}
 }
-info.push(['memory', 1 - os.freemem() / os.totalmem(), `${gb(os.freemem()).toFixed(1)} GB`, os.freemem() / os.totalmem() < 0.1])
+let left = os.freemem()
+if (mac) try {      // counted like Activity Monitor does; the plain number leaves out what macOS would give back
+  const t = execFileSync('/usr/bin/vm_stat', { encoding: 'utf8', timeout: 1000 }), n = k => Number(new RegExp(k + ':\\s+(\\d+)').exec(t)?.[1] || 0)
+  left = Math.max(0, os.totalmem() - Number(/page size of (\d+)/.exec(t)[1]) * (n('Anonymous pages') - n('Pages purgeable') + n('Pages wired down') + n('Pages occupied by compressor')))
+} catch {}
+info.push(['memory', 1 - left / os.totalmem(), `${gb(left).toFixed(1)} GB`, left / os.totalmem() < 0.1])
 const now = new Date(), time = [now.getHours(), now.getMinutes()].map(n => String(n).padStart(2, '0')).join(':')
 const width = (Number(process.env.COLUMNS) || 120) - 6
 // Tiles: name and value on top, a thin bar below. More rows of tiles when the window is narrow; nothing is dropped.

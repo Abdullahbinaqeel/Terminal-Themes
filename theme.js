@@ -1,9 +1,9 @@
-// The theme switcher. It changes the look only: Windows Terminal colours, font and background, the
-// PowerShell prompt, and Claude Code's colours and status line when Claude Code is installed.
+// The theme switcher. It changes the look only: colours, font and background of Windows Terminal (on a Mac of
+// Terminal, iTerm2 and Ghostty, see mac/look.js), the PowerShell or zsh prompt, and Claude Code's colours and status line when Claude Code is installed.
 // Your own look is remembered at the first switch, and "theme off" puts it back.
 const fs = require('fs'), path = require('path'), os = require('os')
 const root = __dirname, themes = path.join(root, 'themes'), stateFile = path.join(root, 'state.json'), currentFile = path.join(root, 'current.txt')
-const env = process.env, local = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'), OURS = 'Terminal Themes', MARK = 'terminal-themes-'
+const env = process.env, look = (env.TERMINAL_THEMES_OS || process.platform) === 'darwin' && require('./mac/look.js'), local = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'), OURS = 'Terminal Themes', MARK = 'terminal-themes-'
 // Windows Terminal from the Store, its Preview, and the unpackaged one
 const terminals = (env.TERMINAL_THEMES_WT ? [env.TERMINAL_THEMES_WT] : [
   path.join(local, 'Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json'),
@@ -50,6 +50,7 @@ function backup(files) {
 const clearClaudeThemes = keep => { const d = path.join(claudeDir, 'themes'); if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.startsWith(MARK) && f !== keep) fs.unlinkSync(path.join(d, f)) }
 
 function use(name) {
+  if (look) return useMac(name)
   const t = load(name), dir = path.join(themes, name), wts = readTerminals(), cl = claudeOn() ? readClaude() : null      // everything is read before anything is written
   if (!wts.length) die('Windows Terminal was not found. Open it once so it creates its settings, then try again.')
   if (!state.original) { state.original = { terminals: {} }; backup([...wts.map(w => w.file), claudeFile]) }
@@ -64,14 +65,24 @@ function use(name) {
     s.themes = [...without(s.themes), { name: OURS, ...t.terminal.theme }]; s.theme = OURS
     write(file, s, 4)
   }
-  if (cl) {
-    const file = MARK + name + '.json', bar = path.join(themes, t.base || name, 'statusline.js').replace(/\\/g, '/')
-    fs.mkdirSync(path.join(claudeDir, 'themes'), { recursive: true })
-    write(path.join(claudeDir, 'themes', file), { name: OURS + ': ' + name, ...t.claude })
-    cl.theme = 'custom:' + MARK + name; cl.statusLine = { type: 'command', command: `node "${bar}"`, padding: 0, refreshInterval: 30 }
-    write(claudeFile, cl); clearClaudeThemes(file)
-  }
+  if (cl) dress(cl, t, name)
   fs.writeFileSync(currentFile, t.base || name)      // the prompt of new tabs, read by load.ps1
+}
+function dress(cl, t, name) {
+  const file = MARK + name + '.json', bar = path.join(themes, t.base || name, 'statusline.js').replace(/\\/g, '/')
+  fs.mkdirSync(path.join(claudeDir, 'themes'), { recursive: true })
+  write(path.join(claudeDir, 'themes', file), { name: OURS + ': ' + name, ...t.claude })
+  cl.theme = 'custom:' + MARK + name; cl.statusLine = { type: 'command', command: `node "${bar}"`, padding: 0, refreshInterval: 30 }
+  write(claudeFile, cl); clearClaudeThemes(file)
+}
+function useMac(name) {
+  const t = load(name), cl = claudeOn() ? readClaude() : null
+  if (!state.original) { state.original = { terminals: {} }; backup([claudeFile]) }
+  if (cl && !state.original.claude) state.original.claude = pick(cl, ['theme', 'statusLine'])
+  if (state.current !== name) state.previous = state.current || ''
+  state.current = name; write(stateFile, state); fs.writeFileSync(currentFile, t.base || name)
+  const notes = look.use(t, path.join(themes, name), state); write(stateFile, state); if (cl) dress(cl, t, name)
+  for (const n of notes) console.log('  ' + n)
 }
 
 function claudeBack() {
@@ -81,7 +92,8 @@ function claudeBack() {
 }
 function off() {
   if (!state.original) return false
-  for (const { file, s } of readTerminals()) {
+  if (look) look.off(state.original)
+  else for (const { file, s } of readTerminals()) {
     const o = state.original.terminals[file]; if (!o) continue
     put(s.profiles.defaults, LOOK, o.defaults); put(s, ['theme'], o)
     for (const k of ['schemes', 'themes']) if (s[k]) s[k] = without(s[k])
@@ -93,6 +105,7 @@ function off() {
 
 // Keeps your own changes to the current theme (font, colours, background...) as a new theme
 function save(name) {
+  if (look) die('Saving your own changes only works on Windows so far.')
   if (!state.current) die('Switch to a theme first, change what you like in Windows Terminal, then save it.')
   const from = load(state.current), { s } = readTerminals()[0] || die('Windows Terminal was not found.'), d = s.profiles.defaults, dir = path.join(themes, name)
   const clean = (list, n) => { const { name: _, ...rest } = (list || []).find(x => x.name === n) || {}; return rest }
@@ -109,7 +122,7 @@ function save(name) {
     terminal: { defaults, theme: Object.keys(theme).length ? theme : from.terminal.theme, scheme: Object.keys(scheme).length ? scheme : from.terminal.scheme }, claude: from.claude })
 }
 
-const TAB = 'Open a new tab to see all of it.'
+const TAB = look ? '' : 'Open a new tab to see all of it.'
 const HELP = `
   theme list            every theme
   theme gallery         see them all in your browser
@@ -117,8 +130,7 @@ const HELP = `
   theme random          a surprise
   theme back            the one you had before
   theme off             your own look again
-  theme save <name>     keep your own changes as a new theme
-  theme claude on|off   also style Claude Code (on by default)
+${look ? '' : '  theme save <name>     keep your own changes as a new theme\n'}  theme claude on|off   also style Claude Code (on by default)
   theme uninstall       remove everything
 `
 function main([cmd = 'help', name]) {
@@ -132,7 +144,7 @@ function main([cmd = 'help', name]) {
   }
   if (cmd === 'gallery') {
     const page = path.join(root, 'Themes.html'); if (!fs.existsSync(page)) die('The gallery is missing: ' + page)
-    require('child_process').spawn('explorer.exe', [page], { detached: true, stdio: 'ignore' }).unref(); return console.log('  Opened in your browser.')
+    require('child_process').spawn(look ? 'open' : 'explorer.exe', [page], { detached: true, stdio: 'ignore' }).unref(); return console.log('  Opened in your browser.')
   }
   if (cmd === 'use') {
     if (!name) die('Which one? For example: theme use lily. See them with: theme list')
@@ -151,6 +163,7 @@ function main([cmd = 'help', name]) {
     if (names().includes(name)) die(`"${name}" already exists. Pick another name.`)
     save(name); return console.log(`  Saved. Switch to it any time with: theme use ${name}`)
   }
+  if (cmd === 'sync' && look) return state.current && look.use(load(state.current), path.join(themes, state.current), state).forEach(n => console.log('  ' + n)), state.current && write(stateFile, state)
   if (cmd === 'claude') {
     if (!['on', 'off'].includes(name)) die('Use: theme claude on, or: theme claude off')
     if (name === 'off') claudeBack()

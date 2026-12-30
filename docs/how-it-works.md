@@ -34,3 +34,16 @@ Everything is installed in `C:\Users\<you>\.terminal-themes`.
 The `.cs` file is compiled on your own PC the first time you open a tab with that theme, so that tab takes a second or two longer. There are no ready-made programs in this repository.
 
 The readings refresh every 3 seconds, and once a minute after 5 quiet minutes.
+
+## On a Mac
+
+Everything is in `~/.terminal-themes`, and one marked block at the end of `~/.zshrc` loads it.
+
+| Where | What a switch changes |
+| --- | --- |
+| Terminal | Adds a profile called "Terminal Themes <name>" and makes it the default. Your profiles stay. |
+| iTerm2 | Writes one dynamic profile, "Terminal Themes", and new tabs switch to it. Your default profile stays. |
+| Ghostty | Adds one marked line to your config that loads `~/.terminal-themes/ghostty.conf`. |
+| Claude Code | `theme` and `statusLine`, as on Windows. |
+
+`mac/draw.js` draws the prompt, one small Node process per tab that ends with the tab. Each design comes from the same source as on Windows: `source/mac.py` translates `<name>.cs` into `layout.js`, and `source/same.ps1` checks that both draw exactly the same.

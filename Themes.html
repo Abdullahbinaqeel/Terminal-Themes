@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terminal Themes</title>
-<meta name="description" content="40 illustrated themes for Windows Terminal, PowerShell and Claude Code. Switch with one command.">
-<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="40 illustrated themes for Windows Terminal, PowerShell and Claude Code."><meta property="og:image" content="https://abdullahbinaqeel.github.io/Terminal-Themes/screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="40 illustrated themes for Windows Terminal, the Mac terminals and Claude Code. Switch with one command.">
+<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="40 illustrated themes for Windows Terminal, the Mac terminals and Claude Code."><meta property="og:image" content="https://abdullahbinaqeel.github.io/Terminal-Themes/screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--line:#2b2b30;--quiet:#a4a4ad;--mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
@@ -40,9 +40,9 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <body>
 <header>
 <h1>Terminal Themes</h1>
-<p>40 illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
+<p>40 illustrated themes for the terminal on Windows and Mac. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <ol class="steps">
-<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>If PowerShell blocks it, use this instead:</p><button class="cmd small" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
+<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>The same on Windows and Mac. You need <a href="https://nodejs.org">Node.js</a> 18 or newer. On Windows, run it in PowerShell with Windows Terminal. On a Mac, use Terminal, iTerm2 or Ghostty.</p><p>If PowerShell blocks it, use this instead:</p><button class="cmd small" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></li>
 <li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
 <li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
 </ol>
@@ -99,7 +99,7 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <div><dt>theme random</dt><dd>Set a surprise one</dd></div>
 <div><dt>theme back</dt><dd>Return to the theme before</dd></div>
 <div><dt>theme off</dt><dd>Bring your own look back</dd></div>
-<div><dt>theme save &lt;name&gt;</dt><dd>Keep your own changes as a new theme</dd></div>
+<div><dt>theme save &lt;name&gt;</dt><dd>Keep your own changes as a new theme (Windows)</dd></div>
 <div><dt>theme claude off</dt><dd>Leave Claude Code alone</dd></div>
 <div><dt>theme uninstall</dt><dd>Remove everything</dd></div>
 <div><dt>npx terminal-themes@latest</dt><dd>Update</dd></div>
@@ -111,6 +111,8 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <details><summary>One profile keeps its old colours</summary><p>That profile has its own colours in Windows Terminal. Open Settings, pick the profile, then Appearance, and reset them.</p></details>
 <details><summary>I use Oh My Posh or Starship</summary><p>Only one prompt can be active, and the last one in your PowerShell profile wins. Move the terminal-themes block to the start to keep yours and use only the colours and backgrounds.</p></details>
 <details><summary>I see small boxes instead of symbols</summary><p>Update Windows Terminal. The font it needs, Cascadia Mono, comes with it.</p></details>
+<details><summary>Mac: &ldquo;theme&rdquo; is not found</summary><p>Open a new tab. The prompt needs zsh, the shell Macs start with. If you changed yours, switch back and open a new tab:</p><button class="cmd" data-c="chsh -s /bin/zsh"><span>chsh -s /bin/zsh</span></button></details>
+<details><summary>Mac: Ghostty kept its old colours</summary><p>Press Cmd+Shift+, so it reads its settings again.</p></details>
 <details><summary>Claude Code did not change</summary><p>Close it and start it again.</p></details>
 <details><summary>I want everything back as it was</summary><p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p><button class="cmd" data-c="theme off"><span>theme off</span></button></details>
 </section>
