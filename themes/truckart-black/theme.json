@@ -1,0 +1,95 @@
+{
+  "name": "truckart-black",
+  "about": "turquoise peacock with every feather drawn",
+  "group": "cars",
+  "look": "black",
+  "builtin": true,
+  "background": "truckart-black-1230050840.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Cascadia Mono",
+        "size": 11,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "26, 18, 26, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#000000FF",
+        "unfocusedBackground": "#000000FF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#000000FF",
+        "unfocusedBackground": "#000000FF"
+      },
+      "window": {
+        "applicationTheme": "dark",
+        "frame": "#000000FF",
+        "unfocusedFrame": "#000000FF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#000000",
+      "foreground": "#E0F6F9",
+      "cursorColor": "#25C2D6",
+      "selectionBackground": "#0A343A",
+      "black": "#000000",
+      "white": "#9DE4ED",
+      "brightBlack": "#65ACB5",
+      "brightWhite": "#FFFFFF",
+      "red": "#F0706A",
+      "green": "#9CC98A",
+      "yellow": "#E9B872",
+      "blue": "#7FB7D4",
+      "purple": "#B9A2EA",
+      "cyan": "#7CC4C4",
+      "brightRed": "#F49894",
+      "brightGreen": "#B8D8AB",
+      "brightYellow": "#EFCC99",
+      "brightBlue": "#A3CBE0",
+      "brightPurple": "#CDBCF0",
+      "brightCyan": "#A1D5D5"
+    }
+  },
+  "claude": {
+    "base": "dark-daltonized",
+    "overrides": {
+      "claude": "#25C2D6",
+      "claudeShimmer": "#25C2D6",
+      "text": "#E0F6F9",
+      "inverseText": "#000000",
+      "inactive": "#65ACB5",
+      "inactiveShimmer": "#65ACB5",
+      "subtle": "#40646A",
+      "suggestion": "#25C2D6",
+      "remember": "#25C2D6",
+      "permission": "#25C2D6",
+      "permissionShimmer": "#25C2D6",
+      "promptBorder": "#115760",
+      "promptBorderShimmer": "#115760",
+      "bashBorder": "#5CD1E0",
+      "userMessageBackground": "#041518",
+      "userMessageBackgroundHover": "#061E22",
+      "bashMessageBackgroundColor": "#041518",
+      "memoryBackgroundColor": "#041518",
+      "selectionBg": "#0A343A",
+      "composerSidebarBackground": "#000000",
+      "rate_limit_fill": "#25C2D6",
+      "rate_limit_empty": "#0A343A",
+      "briefLabelYou": "#5CD1E0",
+      "briefLabelClaude": "#25C2D6"
+    }
+  }
+}

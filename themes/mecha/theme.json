@@ -1,0 +1,95 @@
+{
+  "name": "mecha",
+  "about": "giant robot and its cockpit",
+  "group": "play",
+  "look": "colour",
+  "builtin": true,
+  "background": "mecha-1230042532.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Cascadia Mono",
+        "size": 11,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "26, 18, 26, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#1C1135FF",
+        "unfocusedBackground": "#140C26FF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#140C26FF",
+        "unfocusedBackground": "#140C26FF"
+      },
+      "window": {
+        "applicationTheme": "dark",
+        "frame": "#140C26FF",
+        "unfocusedFrame": "#140C26FF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#1C1135",
+      "foreground": "#F1ECFF",
+      "cursorColor": "#A8FF3E",
+      "selectionBackground": "#46357A",
+      "black": "#1C1135",
+      "white": "#CDC2EC",
+      "brightBlack": "#A597D0",
+      "brightWhite": "#FFFFFF",
+      "red": "#FF7A6A",
+      "green": "#A8FF3E",
+      "yellow": "#FFB04A",
+      "blue": "#9DB4FF",
+      "purple": "#D6A0FF",
+      "cyan": "#7CEBE0",
+      "brightRed": "#FF9F94",
+      "brightGreen": "#C0FF74",
+      "brightYellow": "#FFC67D",
+      "brightBlue": "#B8C9FF",
+      "brightPurple": "#E1BBFF",
+      "brightCyan": "#A1F1E9"
+    }
+  },
+  "claude": {
+    "base": "dark-daltonized",
+    "overrides": {
+      "claude": "#A8FF3E",
+      "claudeShimmer": "#A8FF3E",
+      "text": "#F1ECFF",
+      "inverseText": "#1C1135",
+      "inactive": "#A597D0",
+      "inactiveShimmer": "#A597D0",
+      "subtle": "#71639B",
+      "suggestion": "#A8FF3E",
+      "remember": "#A8FF3E",
+      "permission": "#A8FF3E",
+      "permissionShimmer": "#A8FF3E",
+      "promptBorder": "#FF7A1A",
+      "promptBorderShimmer": "#FF7A1A",
+      "bashBorder": "#A8FF3E",
+      "userMessageBackground": "#120A26",
+      "userMessageBackgroundHover": "#22173F",
+      "bashMessageBackgroundColor": "#120A26",
+      "memoryBackgroundColor": "#120A26",
+      "selectionBg": "#46357A",
+      "composerSidebarBackground": "#1C1135",
+      "rate_limit_fill": "#A8FF3E",
+      "rate_limit_empty": "#46357A",
+      "briefLabelYou": "#A8FF3E",
+      "briefLabelClaude": "#A8FF3E"
+    }
+  }
+}

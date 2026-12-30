@@ -1,0 +1,91 @@
+// Claude Code status line (Sunflower). Line 1: full path, git, model. Below: time, then bars for context, limits, drives, memory.
+const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process')
+let d = {}
+try { d = JSON.parse(fs.readFileSync(0, 'utf8')) } catch {}
+const rgb = hex => [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)).join(';')
+const c = (hex, t) => `\x1b[38;2;${rgb(hex)}m${t}\x1b[39m`
+// Windows Terminal and VS Code draw the rounded ends themselves; elsewhere use plain text
+const round = process.env.WT_SESSION || process.env.TERM_PROGRAM === 'vscode'
+const FILL = '211A0B'
+const capsule = t => round ? `\x1b[38;2;${rgb(FILL)}m\ue0b6\x1b[48;2;${rgb(FILL)}m${t}\x1b[49m\x1b[38;2;${rgb(FILL)}m\ue0b4\x1b[39m` : t
+const cwd = d.workspace?.current_dir || d.cwd || process.cwd()
+
+function branch(dir) {
+  for (;;) {
+    try {
+      let git = path.join(dir, '.git')
+      if (fs.statSync(git).isFile()) git = path.resolve(dir, fs.readFileSync(git, 'utf8').replace(/^gitdir:\s*/, '').trim())
+      const head = fs.readFileSync(path.join(git, 'HEAD'), 'utf8').trim()
+      return head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7)
+    } catch {}
+    const up = path.dirname(dir)
+    if (up === dir) return ''
+    dir = up
+  }
+}
+
+const cut = cwd.replace(/[\\/]+$/, '').search(/[^\\/]*$/)
+const parts = [capsule(c('B8AB8A', cwd.slice(0, cut)) + '\x1b[1m' + c('FFFFFF', cwd.slice(cut)) + '\x1b[22m')]
+const b = branch(cwd)
+if (b) {
+  let note = []
+  try {
+    const out = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain', '-b'], { cwd, timeout: 1500, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 1 << 25 }).split('\n').filter(Boolean)
+    if (out.length > 1) note.push(`${out.length - 1} changed`)
+    const push = /ahead (\d+)/.exec(out[0]), pull = /behind (\d+)/.exec(out[0])
+    if (push) note.push(`${push[1]} to push`)
+    if (pull) note.push(`${pull[1]} to pull`)
+  } catch {}
+  parts.push(capsule(c('FFB81C', b) + (note.length ? c('CDBF9C', '  ' + note.join(', ')) : '')))
+}
+if (d.model?.display_name) parts.push(capsule(c('CDBF9C', d.model.display_name) + (d.effort?.level ? c('B8AB8A', '  ' + d.effort.level) : '')))
+
+// label, share used 0..1, value, needs attention
+const info = [], gb = n => n / 2 ** 30
+const used = d.context_window?.used_percentage
+if (typeof used === 'number') info.push(['context', used / 100, `${Math.round(used)}%`, used >= 80])
+for (const [key, label] of [['five_hour', '5h limit'], ['seven_day', 'week limit']]) {
+  const u = d.rate_limits?.[key]?.used_percentage
+  if (typeof u === 'number') info.push([label, u / 100, `${Math.round(u)}%`, u >= 80])
+}
+const roots = ['C:\\'], here = path.parse(cwd).root.toUpperCase().replace('/', '\\')
+if (/^[A-Z]:\\$/.test(here) && here !== 'C:\\') roots.push(here)
+for (const r of roots) {
+  try { const s = fs.statfsSync(r), f = s.bavail / s.blocks; info.push([r.slice(0, 2), 1 - f, `${Math.round(gb(s.bavail * s.bsize))} GB`, f < 0.1]) } catch {}
+}
+info.push(['memory', 1 - os.freemem() / os.totalmem(), `${gb(os.freemem()).toFixed(1)} GB`, os.freemem() / os.totalmem() < 0.1])
+const now = new Date(), time = [now.getHours(), now.getMinutes()].map(n => String(n).padStart(2, '0')).join(':')
+const width = (Number(process.env.COLUMNS) || 120) - 6
+// Tiles: name and value on top, a thin bar below. More rows of tiles when the window is narrow; nothing is dropped.
+const RED = 'FF5A5F', GAP = 3, LEFT = 8
+const meter = (share, w, hex) => {   // a stalk that grows with the value, the flower at its tip
+  const at = Math.round(Math.max(0, Math.min(1, share)) * (w - 1))
+  return c(hex === RED ? RED : 'B07D12', '\u2501'.repeat(at)) + c(hex, '\u273f') + c('4A3D1E', '\u2500'.repeat(w - 1 - at))
+}
+const text = ([, , value, low], free) => value + (!value.endsWith('GB') ? '' : low ? ' low' : free ? ' free' : '')
+const widest = free => Math.max(...info.map(i => i[0].length + 1 + text(i, free).length))
+const fit = n => Math.min(22, Math.floor((width - LEFT - 1) / n) - GAP)
+let per = info.length
+while (per > 1 && fit(per) < widest(false)) per--
+if (per < info.length) per = Math.ceil(info.length / Math.ceil(info.length / per))   // even rows
+const tile = fit(per), free = tile >= widest(true)
+const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const lines = []
+for (let i = 0; i < info.length; i += per) {
+  let a = i ? c('FFFFFF', ' '.repeat(LEFT)) : '\x1b[1m' + c('FFFFFF', time.padEnd(LEFT)) + '\x1b[22m'
+  let b = c('B8AB8A', (i ? '' : date).padEnd(LEFT))
+  for (const item of info.slice(i, i + per)) {
+    const [label, share, , low] = item, value = text(item, free)
+    a += (item === info[i] ? '' : ' '.repeat(GAP)) + c('B8AB8A', label) + ' '.repeat(Math.max(1, tile - label.length - value.length)) + c(low ? RED : 'FFFFFF', value)
+    b += (item === info[i] ? '' : ' '.repeat(GAP)) + meter(share, tile, low ? RED : 'FFB81C')
+  }
+  lines.push(a, b)
+}
+// Pills that don't fit move to the next line instead of being cut off
+const plain = t => t.replace(/\x1b\[[0-9;]*m/g, '').length, join = round ? ' ' : c('6E5316', '  \u00b7  ')
+const top = [parts[0]]
+for (const p of parts.slice(1)) {
+  const last = top.length - 1
+  if (plain(top[last]) + plain(join) + plain(p) > width) top.push(p); else top[last] += join + p
+}
+process.stdout.write(top.concat(lines).join('\n'))

@@ -1,0 +1,6 @@
+*.dll
+__pycache__/
+source/art/
+state.json
+current.txt
+backup/

@@ -1,0 +1,95 @@
+{
+  "name": "printout",
+  "about": "striped printer paper with a coffee ring",
+  "group": "code",
+  "look": "colour",
+  "builtin": true,
+  "background": "printout-1230043222.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Consolas",
+        "size": 12,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "44, 18, 40, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#F8F6ECFF",
+        "unfocusedBackground": "#DFDDD4FF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#DFDDD4FF",
+        "unfocusedBackground": "#DFDDD4FF"
+      },
+      "window": {
+        "applicationTheme": "light",
+        "frame": "#DFDDD4FF",
+        "unfocusedFrame": "#DFDDD4FF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#F8F6EC",
+      "foreground": "#23262B",
+      "cursorColor": "#1F5FA8",
+      "selectionBackground": "#AEBBA9",
+      "black": "#F8F6EC",
+      "white": "#454A52",
+      "brightBlack": "#616770",
+      "brightWhite": "#000000",
+      "red": "#BF2A2D",
+      "green": "#2A6F3C",
+      "yellow": "#855800",
+      "blue": "#1F5FA8",
+      "purple": "#7A3A94",
+      "cyan": "#1A6C77",
+      "brightRed": "#8A1E20",
+      "brightGreen": "#1E502B",
+      "brightYellow": "#603F00",
+      "brightBlue": "#164479",
+      "brightPurple": "#582A6B",
+      "brightCyan": "#134E56"
+    }
+  },
+  "claude": {
+    "base": "light-daltonized",
+    "overrides": {
+      "claude": "#1F5FA8",
+      "claudeShimmer": "#1F5FA8",
+      "text": "#23262B",
+      "inverseText": "#F8F6EC",
+      "inactive": "#616770",
+      "inactiveShimmer": "#616770",
+      "subtle": "#616770",
+      "suggestion": "#1F5FA8",
+      "remember": "#1F5FA8",
+      "permission": "#1F5FA8",
+      "permissionShimmer": "#1F5FA8",
+      "promptBorder": "#9AA596",
+      "promptBorderShimmer": "#9AA596",
+      "bashBorder": "#1F5FA8",
+      "userMessageBackground": "#E3EBDD",
+      "userMessageBackgroundHover": "#D3DDCD",
+      "bashMessageBackgroundColor": "#E3EBDD",
+      "memoryBackgroundColor": "#E3EBDD",
+      "selectionBg": "#AEBBA9",
+      "composerSidebarBackground": "#F8F6EC",
+      "rate_limit_fill": "#1F5FA8",
+      "rate_limit_empty": "#AEBBA9",
+      "briefLabelYou": "#1F5FA8",
+      "briefLabelClaude": "#1F5FA8"
+    }
+  }
+}

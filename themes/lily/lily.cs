@@ -1,0 +1,230 @@
+// Lily theme helper: draws the always-on info row and the path/git row, and keeps them fresh.
+// Updates every 3 seconds while you work, once a minute after 5 quiet minutes. lily.ps1 compiles this when needed.
+using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Linq;
+using System.Runtime.InteropServices; using System.Text; using System.Text.RegularExpressions; using System.Threading;
+
+public static class Monolith
+{
+    const string E = "\u001b", Text = "FFFFFF", Soft = "D0C7E6", Dim = "B0A5CB", Orange = "BCA0FF", Surface = "181326", Off = "352C52";
+    const string Red = "FF5A5F", Stalk = "7C62C4", Rail = "5A4B88", Fail = "E5484D", BranchInk = Orange;
+    const int MarkColumn = 2;
+    const char Mark = '\u273E';
+    static readonly object gate = new object();
+    static readonly Dictionary<string, string> notes = new Dictionary<string, string>();
+    static Timer clock; static bool reading, dirty; static Process git; static bool admin; static int typed;
+    static string shown = "", dir = "", branch = "", venv = "", state = Orange, right = ""; static int rightLen;
+
+    static string Rgb(string h) { int n = Convert.ToInt32(h, 16); return (n >> 16) + ";" + ((n >> 8) & 255) + ";" + (n & 255); }
+    public static string Color(string hex, string t) { return E + "[38;2;" + Rgb(hex) + "m" + t + E + "[39m"; }
+    public static string Capsule(string inner, string fill)
+    {
+        string c = Rgb(fill);
+        return E + "[38;2;" + c + "m\uE0B6" + E + "[48;2;" + c + "m" + inner + E + "[49m" + E + "[38;2;" + c + "m\uE0B4" + E + "[0m";
+    }
+    // Full path, current folder standing out
+    public static string PathText(string p)
+    {
+        int cut = p.TrimEnd('\\').LastIndexOf('\\') + 1;
+        return Color(Dim, p.Substring(0, cut)) + E + "[1m" + Color(Text, p.Substring(cut)) + E + "[22m";
+    }
+
+    public static string Branch(string d)
+    {
+        try
+        {
+            for (; !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d))
+            {
+                string g = Path.Combine(d, ".git");
+                if (File.Exists(g)) g = Path.GetFullPath(Path.Combine(d, Regex.Replace(File.ReadAllText(g).Trim(), @"^gitdir:\s*", "")));
+                string head = Path.Combine(g, "HEAD");
+                if (!File.Exists(head)) continue;
+                string h = File.ReadAllText(head).Trim();
+                return h.StartsWith("ref: refs/heads/") ? h.Substring(16) : h.Substring(0, Math.Min(7, h.Length));
+            }
+        }
+        catch { }
+        return "";
+    }
+
+    // Each reading becomes a tile: name and value on top, a bar as wide as the tile below
+    class Item
+    {
+        public string Label, Short, Value, Unit = ""; public double Share; public bool Low;
+        public string Name(int width, int level) { return level < 2 && Label.Length + 1 + Text(level).Length <= width ? Label : Short; }
+        public string Text(int level) { return Unit == "" ? Value : level == 0 ? Value + (Low ? " low" : Unit) : (level == 1 ? Value : Value.Replace(" GB", "G")) + (Low ? "!" : ""); }
+        public int Width(int level) { return (level == 0 ? Label : Short).Length + 1 + Text(level).Length; }
+    }
+    // Processor use since the last reading
+    static long idle0, total0; static double cpu = -1; static int cpuAt = Environment.TickCount - 1000;
+    static void ReadCpu()
+    {
+        long i, k, u; if (Environment.TickCount - cpuAt < 700 || !GetSystemTimes(out i, out k, out u)) return;
+        long total = k + u; if (total0 > 0 && total > total0) cpu = Math.Max(0, Math.Min(1, 1 - (double)(i - idle0) / (total - total0)));
+        idle0 = i; total0 = total; cpuAt = Environment.TickCount;
+    }
+    static Monolith() { ReadCpu(); }
+    static string Gb(double bytes, string f) { return (bytes / 1073741824.0).ToString(f) + " GB"; }
+    static List<Item> Items()
+    {
+        ReadCpu(); var list = new List<Item>();
+        list.Add(new Item { Label = "cpu", Short = "cpu", Share = Math.Max(0, cpu), Value = cpu < 0 ? "..." : Math.Round(cpu * 100) + "%", Low = cpu > 0.9 });
+        var drives = new List<string> { "C:" };
+        if (dir.Length > 1 && dir[1] == ':' && char.ToUpper(dir[0]) != 'C') drives.Add(char.ToUpper(dir[0]) + ":");
+        var m = new MemoryStatus(); m.Length = (uint)Marshal.SizeOf(m);
+        if (GlobalMemoryStatusEx(ref m)) { double f = (double)m.AvailPhys / m.TotalPhys; list.Add(new Item { Label = "memory", Short = "mem", Share = 1 - f, Value = Gb(m.AvailPhys, "0.0"), Unit = " free", Low = f < 0.1 }); }
+        foreach (string r in drives)
+            try { var d = new DriveInfo(r + "\\"); double a = d.AvailableFreeSpace, f = a / d.TotalSize; list.Add(new Item { Label = r, Short = r, Share = 1 - f, Value = Gb(a, "0"), Unit = " free", Low = f < 0.1 }); } catch { }
+        PowerStatus p;
+        if (GetSystemPowerStatus(out p) && (p.BatteryFlag & 128) == 0 && p.Percent <= 100)
+            list.Add(new Item { Label = (p.BatteryFlag & 8) != 0 ? "charging" : "battery", Short = "bat", Share = p.Percent / 100.0, Value = p.Percent + "%", Low = p.Percent < 20 && p.AC != 1 });
+        return list;
+    }
+    const int Widest = 24;
+    static readonly List<int> lens = new List<int>();   // visible width of every row drawn, to find them again
+    static readonly List<string> rows = new List<string>();
+    static void Add(string text, int len) { rows.Add(text); lens.Add(len); }
+    static string Sp(int n) { return n > 0 ? new string(' ', n) : ""; }
+    static string Bold(string t) { return E + "[1m" + t + E + "[22m"; }
+    // Tile width for the readings, with wording as long as fits. Only tiny windows lose the last readings.
+    static int Fit(List<Item> items, int room, int gap, out int level)
+    {
+        for (; ; items.RemoveAt(items.Count - 1))
+        {
+            int tile = Math.Min(Widest, (room + gap) / items.Count - gap);
+            for (level = 0; level < 3; level++) { int v = level; if (tile >= items.Max(x => x.Width(v))) return tile; }
+            level = 2; if (items.Count == 1) return Math.Max(1, tile);
+        }
+    }
+    // Git branch and changes, Python environment, admin: as text with its visible width
+    static string Extra(bool brief, out int len)
+    {
+        string note; if (brief || hideNote || !notes.TryGetValue(dir, out note)) note = "";
+        var o = new List<string>(); len = 0;
+        if (branch != "") { o.Add(Color(BranchInk, branch)); len += branch.Length; if (note != "") { o.Add(Color(Soft, note)); len += note.Length; } }
+        if (venv != "") { o.Add(Color(Soft, venv)); len += venv.Length; }
+        if (admin) { o.Add(Color(Orange, "admin")); len += 5; }
+        len += 2 * Math.Max(0, o.Count - 1); return string.Join("  ", o);
+    }
+    // Row 1: path on the left, git on the right, calm ripples between. Below: readings, each over its own water line.
+    static void Layout(int w)
+    {
+        var items = Items(); int level, left = w < 84 ? 6 : 10, gap = 3, tile = Fit(items, w - 2 - left - gap, gap, out level); var now = DateTime.Now;
+        int end = 2 + left + items.Count * (tile + gap);
+        int g; string extra = Extra(false, out g); if (g > 0) { extra = Capsule(extra, Surface); g += 2; }
+        string path = PathText(shown); int p = shown.Length, tail = rightLen > 0 ? rightLen + 1 : 0;
+        if (2 + p + 1 + g + tail > w) { Add("  " + path, 2 + p); path = ""; p = 0; }
+        if (2 + p + 1 + g + tail > w) { extra = Capsule(Extra(true, out g), Surface); g += 2; }
+        if (p + g + tail > 0)
+        {
+            int e = Math.Max(end, 2 + p + 1 + g + tail), run = e - 2 - p - g - tail - (p > 0 ? 1 : 0) - (g + tail > 0 ? 1 : 0); var water = new StringBuilder();
+            for (int i = 0; i < run; i++) water.Append(i % 9 < 1 + (i * 7 / Math.Max(1, run)) ? '\u2500' : ' ');   // dashes grow towards the shore
+            Add("  " + path + (p > 0 ? " " : "") + (run > 0 ? Color(Rail, water.ToString()) + (g + tail > 0 ? " " : "") : "") + extra + (tail > 0 ? (g > 0 ? " " : "") + right : ""), e);
+        }
+        Add("", 0);
+        var a = new StringBuilder("  " + Bold(Color(Text, now.ToString("HH:mm").PadRight(left)))); var b = new StringBuilder("  " + Color(Dim, now.ToString(left == 10 ? "ddd d MMM" : "d MMM").PadRight(left)));
+        foreach (var x in items)
+        {
+            int at = (int)Math.Round(Math.Max(0, Math.Min(1, x.Share)) * (tile - 1)); string name = x.Name(tile, level), value = x.Text(level);
+            a.Append(Sp(gap) + Color(Dim, name) + Sp(tile - name.Length - value.Length) + Color(x.Low ? Red : Text, value));
+            b.Append(Sp(gap) + Color(x.Low ? Red : Stalk, new string('\u2248', at)) + Color(x.Low ? Red : Orange, "\u273E") + Color(Off, new string('\u2500', tile - 1 - at)));
+        }
+        Add(a.ToString(), end); Add(b.ToString(), end);
+    }
+    static bool hideNote;   // a live update may not add a row, so the change count then waits for the next prompt
+    static void Build(int w)
+    {
+        rows.Clear(); lens.Clear(); Layout(w);
+    }
+    // Builds the rows above the input. The path is never shortened: when too long it gets its own line.
+    public static string Rows(string path, string folder, string venvName, bool ok, string rightText, int rightLength, bool isAdmin, int w)
+    {
+        lock (gate)
+        {
+            reading = false; dirty = false; dir = folder ?? ""; venv = venvName ?? ""; state = ok ? Orange : Fail; right = rightText ?? ""; rightLen = rightLength; admin = isAdmin;
+            branch = dir != "" ? Branch(dir) : ""; shown = path; Build(w);
+            if (branch != "") StartGit(dir);
+            return string.Join(E + "[0m\n", rows);
+        }
+    }
+    // Screen rows those lines take at this window width; more than drawn when the window was made narrower
+    static int Lines(int len, int width) { return Math.Max(1, (len + width - 1) / width); }
+    public static int RowsAbove(int width) { lock (gate) return lens.Sum(x => Lines(x, width)); }
+
+    // Git runs in the background; its answer is drawn when it arrives
+    static void StartGit(string d)
+    {
+        try { if (git != null && !git.HasExited) git.Kill(); } catch { }   // our own older check, now outdated
+        try
+        {
+            var i = new ProcessStartInfo("git.exe", "--no-optional-locks status --porcelain -b") { WorkingDirectory = d, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            var p = Process.Start(i); git = p; p.ErrorDataReceived += delegate { }; p.BeginErrorReadLine();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string[] lines = p.StandardOutput.ReadToEnd().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries); p.WaitForExit();
+                    bool good = p.ExitCode == 0; p.Dispose();
+                    lock (gate)
+                    {
+                        if (git != p) return; git = null; if (!good || lines.Length == 0) return;
+                        var n = new List<string>(); if (lines.Length > 1) n.Add((lines.Length - 1) + " changed");
+                        var a = Regex.Match(lines[0], @"ahead (\d+)"); if (a.Success) n.Add(a.Groups[1].Value + " to push");
+                        var b = Regex.Match(lines[0], @"behind (\d+)"); if (b.Success) n.Add(b.Groups[1].Value + " to pull");
+                        string note = string.Join(", ", n), old; notes.TryGetValue(d, out old); notes[d] = note;
+                        if (note == (old ?? "")) return;
+                        if (reading) Redraw(); else dirty = true;
+                    }
+                }
+                catch { }
+            });
+        }
+        catch { git = null; }
+    }
+
+    public static void BeginInput()
+    {
+        lock (gate)
+        {
+            reading = true; typed = Environment.TickCount;
+            if (dirty) { dirty = false; Redraw(); }
+            if (clock == null) clock = new Timer(delegate { try { lock (gate) { if (reading) Redraw(); } } catch { } finally { Next(); } }, null, Timeout.Infinite, Timeout.Infinite);
+        }
+        if (cpu < 0) clock.Change(900, Timeout.Infinite); else Next();
+    }
+    public static void EndInput() { lock (gate) reading = false; }
+    static void Next() { var n = DateTime.Now; int minute = 60050 - n.Second * 1000 - n.Millisecond; try { clock.Change(Environment.TickCount - typed < 300000 ? Math.Min(3000, minute) : minute, Timeout.Infinite); } catch { } }
+
+    static void Redraw()
+    {
+        try
+        {
+            using (var h = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+            {
+                ScreenInfo s; if (h.IsInvalid || !GetConsoleScreenBufferInfo(h, out s)) return;
+                // Only when the cursor is on the first input line: its mark must be there, or things have scrolled
+                var c = new StringBuilder(2); uint n; if (!ReadConsoleOutputCharacter(h, c, 1, MarkColumn | (s.CursorY << 16), out n) || n < 1 || c[0] != Mark) return;
+                int w = s.Right - s.Left, lines = RowsAbove(w + 1); var before = lens.ToArray(); if (s.CursorY - lines < s.Top) return;
+                Build(w);
+                if (RowsAbove(w + 1) != lines) { hideNote = true; try { Build(w); } finally { hideNote = false; } }
+                if (RowsAbove(w + 1) != lines) { lens.Clear(); lens.AddRange(before); return; }   // would need more or fewer rows: wait for the next prompt
+                uint mode; GetConsoleMode(h, out mode); if ((mode & 4) == 0) SetConsoleMode(h, mode | 5);
+                string t = E + "7" + E + "[" + lines + "A\r" + string.Join(E + "[0m" + E + "[K\r\n", rows) + E + "[0m" + E + "[K" + E + "8";
+                WriteConsole(h, t, (uint)t.Length, out n, IntPtr.Zero); if ((mode & 4) == 0) SetConsoleMode(h, mode);
+            }
+        }
+        catch { }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct ScreenInfo { public short SizeX, SizeY, CursorX, CursorY; public ushort Attr; public short Left, Top, Right, Bottom, MaxX, MaxY; }
+    [StructLayout(LayoutKind.Sequential)] struct MemoryStatus { public uint Length, Load; public ulong TotalPhys, AvailPhys, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExtended; }
+    [StructLayout(LayoutKind.Sequential)] struct PowerStatus { public byte AC, BatteryFlag, Percent, Saver; public int Life, FullLife; }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MemoryStatus m);
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+    [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out PowerStatus p);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string n, uint a, uint s, IntPtr x, uint c, uint f, IntPtr t);
+    [DllImport("kernel32.dll")] static extern bool GetConsoleScreenBufferInfo(Microsoft.Win32.SafeHandles.SafeFileHandle h, out ScreenInfo s);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool ReadConsoleOutputCharacter(Microsoft.Win32.SafeHandles.SafeFileHandle h, StringBuilder b, uint n, int xy, out uint r);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool WriteConsole(Microsoft.Win32.SafeHandles.SafeFileHandle h, string t, uint n, out uint w, IntPtr r);
+    [DllImport("kernel32.dll")] static extern bool GetConsoleMode(Microsoft.Win32.SafeHandles.SafeFileHandle h, out uint m);
+    [DllImport("kernel32.dll")] static extern bool SetConsoleMode(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint m);
+}

@@ -1,0 +1,95 @@
+{
+  "name": "touge",
+  "about": "night drive on a mountain pass",
+  "group": "cars",
+  "look": "colour",
+  "builtin": true,
+  "background": "touge-1230042453.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Cascadia Mono",
+        "size": 11,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "26, 18, 26, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#0C2B33FF",
+        "unfocusedBackground": "#091F25FF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#091F25FF",
+        "unfocusedBackground": "#091F25FF"
+      },
+      "window": {
+        "applicationTheme": "dark",
+        "frame": "#091F25FF",
+        "unfocusedFrame": "#091F25FF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#0C2B33",
+      "foreground": "#EAF6F3",
+      "cursorColor": "#FFD98A",
+      "selectionBackground": "#2B5560",
+      "black": "#0C2B33",
+      "white": "#BFD9D6",
+      "brightBlack": "#93B7B6",
+      "brightWhite": "#FFFFFF",
+      "red": "#FF8A7C",
+      "green": "#9FDCB0",
+      "yellow": "#FFD98A",
+      "blue": "#93C8F0",
+      "purple": "#D3B4E8",
+      "cyan": "#8FE0DC",
+      "brightRed": "#FFABA1",
+      "brightGreen": "#BAE6C6",
+      "brightYellow": "#FFE4AB",
+      "brightBlue": "#B1D7F4",
+      "brightPurple": "#DFC9EE",
+      "brightCyan": "#AEE9E6"
+    }
+  },
+  "claude": {
+    "base": "dark-daltonized",
+    "overrides": {
+      "claude": "#FFD98A",
+      "claudeShimmer": "#FFD98A",
+      "text": "#EAF6F3",
+      "inverseText": "#0C2B33",
+      "inactive": "#93B7B6",
+      "inactiveShimmer": "#93B7B6",
+      "subtle": "#5B7D85",
+      "suggestion": "#FFD98A",
+      "remember": "#FFD98A",
+      "permission": "#FFD98A",
+      "permissionShimmer": "#FFD98A",
+      "promptBorder": "#3F6E78",
+      "promptBorderShimmer": "#3F6E78",
+      "bashBorder": "#FFD98A",
+      "userMessageBackground": "#08212A",
+      "userMessageBackgroundHover": "#12313A",
+      "bashMessageBackgroundColor": "#08212A",
+      "memoryBackgroundColor": "#08212A",
+      "selectionBg": "#2B5560",
+      "composerSidebarBackground": "#0C2B33",
+      "rate_limit_fill": "#FFD98A",
+      "rate_limit_empty": "#2B5560",
+      "briefLabelYou": "#FFD98A",
+      "briefLabelClaude": "#FFD98A"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+# Writes ..\Themes.html, the cover picture and the list in ..\README.md from the themes and screenshots: python gallery.py
+import json,pathlib,html
+from PIL import Image,ImageDraw
+R=pathlib.Path(__file__).resolve().parent.parent; SHOTS=R/'screenshots'; e=html.escape
+REPO='https://github.com/Abdullahbinaqeel/Terminal-Themes'; SITE='https://abdullahbinaqeel.github.io/Terminal-Themes/'
+INSTALL='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
+GROUPS=[('flowers','Flowers',['lily','rose','jasmine','sunflower']),('elegant','Elegant',['koi','moth','tourbillon','jaali','medusa','deco']),('cars','Cars',['redline','blueprint','touge','truckart']),
+ ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit'])]
+T={p.parent.name:json.loads(p.read_text(encoding='utf-8')) for p in (R/'themes').glob('*/theme.json')}
+order=[(g,x) for g,_,l in GROUPS for n in l for x in (n,n+'-black') if x in T]
+assert len(order)==len(T),set(T)-{x for _,x in order}
+N=len(T)
+
+def card(g,n):
+    t=T[n]; w,h=Image.open(SHOTS/f'{n}.webp').size; s=t['terminal']['scheme']; about=e(t['about'][0].upper()+t['about'][1:])
+    dots=''.join(f'<i style="background:{s[k]}"></i>' for k in ('red','yellow','green','cyan','blue','purple'))
+    return (f'<article data-g="{g}" data-l="{t["look"]}" style="--b:{s["background"]};--a:{s["cursorColor"]};--f:{s["foreground"]}">'
+      f'<button class="shot" aria-label="See {n} larger"><img src="screenshots/{n}.webp" width="{w}" height="{h}" alt="{n}: {about}" loading="lazy"></button>'
+      f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
+chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
+page=f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terminal Themes</title>
+<meta name="description" content="{N} hand-drawn themes for Windows Terminal, PowerShell and Claude Code. Switch with one command.">
+<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="{N} hand-drawn themes for Windows Terminal, PowerShell and Claude Code."><meta property="og:image" content="{SITE}screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<style>
+:root{{color-scheme:dark;--line:#2b2b30;--quiet:#a4a4ad;--mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:#000;color:#f0f0f2;font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}}
+button{{font:inherit;color:inherit;cursor:pointer}} :focus-visible{{outline:2px solid #fff;outline-offset:3px}} a{{color:inherit;text-underline-offset:3px}}
+main,header{{max-width:1560px;margin:auto;padding-inline:clamp(18px,4vw,56px)}}
+header{{padding-block:clamp(40px,7vw,88px) 40px}}
+h1{{font:600 clamp(34px,5vw,60px)/1.05 var(--mono);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}}
+header>p{{margin:0 0 28px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}}
+.install{{display:flex;width:fit-content;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden}}
+.install code{{flex:1;min-width:0;padding:15px 18px;font:14px/1.5 var(--mono);overflow-x:auto;white-space:nowrap}}
+.install button{{background:#f0f0f2;color:#000;border:0;padding:0 22px;font-weight:600;min-width:98px}} .install button:hover{{background:#fff}} .install button:focus-visible{{outline-offset:-5px;outline-color:#000}}
+header>.note{{font-size:15px;margin:14px 0 0;max-width:80ch}} .note code{{font-family:var(--mono);font-size:13.5px;color:#f0f0f2}}
+nav{{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line)}}
+nav>div{{max-width:1560px;margin:auto;padding:12px clamp(18px,4vw,56px);display:flex;gap:8px 28px;flex-wrap:wrap;align-items:center}}
+nav span{{display:flex;gap:4px;flex-wrap:wrap}} nav button{{background:none;border:0;border-radius:99px;padding:7px 14px;color:var(--quiet);font-size:15px}}
+nav button:hover{{color:#fff}} nav button[aria-pressed=true]{{background:#f0f0f2;color:#000}} #count{{margin-left:auto;color:var(--quiet);font-size:15px;font-variant-numeric:tabular-nums}}
+main{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:52px 32px;padding-block:36px 100px}}
+article{{min-width:0}} article[hidden]{{display:none}}
+.shot{{width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--b);margin-bottom:14px;display:block}} .shot:hover{{border-color:var(--a)}} .shot img{{display:block;width:100%;height:auto;aspect-ratio:989/602;object-fit:cover;object-position:top}}
+h2{{font:600 18px/1.3 var(--mono);margin:0;letter-spacing:-.01em}} article p{{margin:2px 0 14px;color:var(--quiet);font-size:15px}}
+.use{{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--b);color:var(--f);border:1px solid var(--line);border-radius:10px;padding:11px 15px;font:14px/1.4 var(--mono);text-align:left}} .use:hover{{border-color:var(--a)}}
+.dots{{display:flex;gap:6px}} .dots i{{width:11px;height:11px;border-radius:50%}}
+dialog{{border:0;padding:0;background:none;color:#fff;max-width:min(1100px,94vw);width:100%;margin:auto}} dialog::backdrop{{background:rgba(0,0,0,.88)}} dialog img{{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}}
+dialog div{{display:flex;gap:10px;align-items:center;padding-top:14px}} dialog b{{flex:1;font:600 17px var(--mono)}} dialog button{{background:#000;border:1px solid #4a4a52;border-radius:99px;padding:8px 18px}} dialog button:hover{{border-color:#fff}}
+footer{{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:var(--quiet);font-size:15px;text-align:center}}
+@media(max-width:560px){{.install{{flex-direction:column}}.install button{{padding:12px}}nav{{position:static}}#count{{margin-left:0}}dialog b{{font-size:15px}}dialog button{{padding:8px 13px}}}}
+</style>
+</head>
+<body>
+<header>
+<h1>Terminal Themes</h1>
+<p>{N} hand-drawn themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
+<div class="install"><code id="cmd">{e(INSTALL)}</code><button data-c="{e(INSTALL)}">Copy</button></div>
+<p class="note">Paste it in PowerShell. Then click any theme below to copy its command, or try <code>theme random</code>. Your own look comes back with <code>theme off</code>. <a href="{REPO}#readme">How it works</a></p>
+</header>
+<nav aria-label="Filter themes"><div><span id="groups"><button data-g="" aria-pressed="true">All</button>{chips}</span><span id="looks"><button data-l="black" aria-pressed="false">Black</button><button data-l="colour" aria-pressed="false">Colour</button></span><span id="count" aria-live="polite">{N} themes</span></div></nav>
+<main>
+{chr(10).join(card(g,n) for g,n in order)}
+</main>
+<footer>Free and open source, <a href="{REPO}">on GitHub</a></footer>
+<dialog aria-label="Theme preview"><img alt=""><div><b></b><button data-s="-1">Previous</button><button data-s="1">Next</button><button data-s="0">Close</button></div></dialog>
+<script>
+const $$=(q,r=document)=>[...r.querySelectorAll(q)], cards=$$('article'), box=document.querySelector('dialog'); let g='',l='',at=null
+async function copy(b){{const t=b.dataset.c,s=b.firstElementChild||b,was=b.dataset.was||(b.dataset.was=s.textContent)
+  try{{await navigator.clipboard.writeText(t)}}catch{{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
+  s.textContent='Copied';clearTimeout(b.t);b.t=setTimeout(()=>s.textContent=was,1300)}}
+$$('[data-c]').forEach(b=>b.onclick=()=>copy(b))
+function filter(){{let n=0;for(const c of cards){{c.hidden=(g&&c.dataset.g!==g)||(l&&c.dataset.l!==l);n+=!c.hidden}}
+  $$('#groups button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));$$('#looks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l))
+  document.getElementById('count').textContent=n?n+(n===1?' theme':' themes'):'None in this mix'}}
+$$('#groups button').forEach(b=>b.onclick=()=>{{g=b.dataset.g;filter()}});$$('#looks button').forEach(b=>b.onclick=()=>{{l=l===b.dataset.l?'':b.dataset.l;filter()}})
+function show(c){{at=c;const i=c.querySelector('img'),o=box.querySelector('img');o.src=i.src;o.alt=i.alt;box.querySelector('b').textContent=c.querySelector('h2').textContent;if(!box.open)box.showModal()}}
+function step(n){{const v=cards.filter(c=>!c.hidden);show(v[(v.indexOf(at)+n+v.length)%v.length])}}
+$$('.shot').forEach(b=>b.onclick=()=>show(b.parentElement))
+$$('button',box).forEach(b=>b.onclick=()=>+b.dataset.s?step(+b.dataset.s):box.close())
+box.onclick=e=>{{if(e.target===box)box.close()}};box.onkeydown=e=>{{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)}}
+</script>
+</body>
+</html>
+'''
+(R/'Themes.html').write_text(page,encoding='utf-8',newline='\n')
+(R/'index.html').write_text('<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Terminal Themes</title><meta http-equiv="refresh" content="0;url=Themes.html"><link rel="canonical" href="Themes.html"><a href="Themes.html">Terminal Themes</a></html>\n',encoding='utf-8',newline='\n')
+
+# Cover: six of them side by side
+pick=['lily','kapow','koi','mochi','ukiyo','redline']; w,h,gap=640,390,20; c=Image.new('RGB',(3*w+4*gap,2*h+3*gap),'black')
+for k,n in enumerate(pick):
+    im=Image.open(SHOTS/f'{n}.webp').convert('RGB').resize((w,h),Image.LANCZOS); m=Image.new('L',(w*4,h*4),0); ImageDraw.Draw(m).rounded_rectangle([0,0,w*4-1,h*4-1],48,fill=255); c.paste(im,(gap+k%3*(w+gap),gap+k//3*(h+gap)),m.resize((w,h),Image.LANCZOS))
+c.save(SHOTS/'cover.jpg',quality=88,optimize=True)
+
+# README: every screenshot, two per row, colour next to black
+def cell(n): return f'<td width="50%"><img src="screenshots/{n}.webp" alt="{n}"><br><b>{n}</b>: {e(T[n]["about"])}<br><code>theme use {n}</code></td>'
+out=[]
+for g,t,_ in GROUPS:
+    ns=[n for k,n in order if k==g]; out+=[f'### {t}','','<table>']+['<tr>'+''.join(cell(n) for n in ns[i:i+2])+'</tr>' for i in range(0,len(ns),2)]+['</table>','']
+p=R/'README.md'; s=p.read_text(encoding='utf-8'); a,b='<!-- themes -->','<!-- /themes -->'; i,j=s.index(a)+len(a),s.index(b)
+p.write_text(s[:i]+'\n\n'+'\n'.join(out)+'\n'+s[j:],encoding='utf-8',newline='\n'); print(N,'themes')
