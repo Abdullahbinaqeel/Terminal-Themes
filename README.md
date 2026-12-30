@@ -1,6 +1,6 @@
 # Terminal Themes
 
-40 hand-drawn themes for **Windows Terminal** and **PowerShell**, switched with one command. If you use **Claude Code**, it gets the same look.
+40 illustrated themes for **Windows Terminal** and **PowerShell**, switched with one command. If you use **Claude Code**, it gets the same look.
 
 ![Six of the themes](screenshots/cover.jpg)
 

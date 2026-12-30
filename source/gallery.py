@@ -23,8 +23,8 @@ page=f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terminal Themes</title>
-<meta name="description" content="{N} hand-drawn themes for Windows Terminal, PowerShell and Claude Code. Switch with one command.">
-<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="{N} hand-drawn themes for Windows Terminal, PowerShell and Claude Code."><meta property="og:image" content="{SITE}screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="{N} illustrated themes for Windows Terminal, PowerShell and Claude Code. Switch with one command.">
+<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="{N} illustrated themes for Windows Terminal, PowerShell and Claude Code."><meta property="og:image" content="{SITE}screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{{color-scheme:dark;--line:#2b2b30;--quiet:#a4a4ad;--mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace}}
 *{{box-sizing:border-box}}
@@ -57,7 +57,7 @@ footer{{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color
 <body>
 <header>
 <h1>Terminal Themes</h1>
-<p>{N} hand-drawn themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
+<p>{N} illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <div class="install"><code id="cmd">{e(INSTALL)}</code><button data-c="{e(INSTALL)}">Copy</button></div>
 <p class="note">Paste it in PowerShell. Then click any theme below to copy its command, or try <code>theme random</code>. Your own look comes back with <code>theme off</code>. <a href="{REPO}#readme">How it works</a></p>
 </header>
