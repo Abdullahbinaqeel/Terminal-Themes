@@ -3,7 +3,9 @@ import json,pathlib,html
 from PIL import Image,ImageDraw
 R=pathlib.Path(__file__).resolve().parent.parent; SHOTS=R/'screenshots'; e=html.escape
 REPO='https://github.com/Abdullahbinaqeel/Terminal-Themes'; SITE='https://abdullahbinaqeel.github.io/Terminal-Themes/'
-INSTALL='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
+INSTALL='npx terminal-themes'
+SCRIPT='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
+NPM_READY=False   # True once npm has released the package
 GROUPS=[('flowers','Flowers',['lily','rose','jasmine','sunflower']),('elegant','Elegant',['koi','moth','tourbillon','jaali','medusa','deco']),('cars','Cars',['redline','blueprint','touge','truckart']),
  ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit'])]
 T={p.parent.name:json.loads(p.read_text(encoding='utf-8')) for p in (R/'themes').glob('*/theme.json')}
@@ -21,7 +23,6 @@ chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,
 COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
  ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme'),('theme claude off','Leave Claude Code alone'),('theme uninstall','Remove everything'),('Install command again','Update')])
 cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
-SCRIPT='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
 FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
  ('Running scripts is disabled on this system','<p>Install with this line, which works around it:</p>'+cmd(SCRIPT)),
  ('&ldquo;theme&rdquo; is not recognized','<p>Open a new tab. If it still happens, run the install command again.</p>'),
@@ -48,7 +49,7 @@ header{{padding-block:clamp(40px,7vw,88px) 40px}}
 h1{{font:600 clamp(34px,5vw,60px)/1.05 var(--mono);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}}
 header>p{{margin:0 0 40px;max-width:58ch;color:var(--quiet);font-size:18px;text-wrap:pretty}}
 .steps{{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 32px}} .steps li{{counter-increment:s}} .steps h2::before{{content:counter(s) ". "}} .steps p{{margin:12px 0 0;color:var(--quiet);font-size:15px;max-width:44ch}}
-.cmd{{display:block;width:100%;margin-top:12px;background:#000;border:1px solid #4a4a52;border-radius:12px;padding:15px 18px;font:16px/1.5 var(--mono);text-align:left;overflow-wrap:anywhere}} .cmd:hover{{border-color:#fff}}
+.cmd{{display:block;width:100%;margin-top:12px;background:#000;border:1px solid #4a4a52;border-radius:12px;padding:15px 18px;font:16px/1.5 var(--mono);text-align:left;overflow-wrap:anywhere}} .cmd:hover{{border-color:#fff}} .small{{font-size:13.5px;padding:12px 16px}}
 .help{{border-top:1px solid var(--line);max-width:1560px;margin:auto;padding:56px clamp(18px,4vw,56px) 90px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:56px 64px}} .help section{{min-width:0;scroll-margin-top:80px}} .help>section>h2{{font-size:24px;margin-bottom:18px}}
 dl{{margin:0}} dl div{{display:grid;grid-template-columns:minmax(0,15em) 1fr;gap:4px 20px;padding:11px 0;border-top:1px solid var(--line)}} dt{{font:15px/1.5 var(--mono)}} dd{{margin:0;color:var(--quiet)}}
 details{{border-top:1px solid var(--line)}} summary{{cursor:pointer;padding:12px 0}} details p{{margin:0 0 14px;color:var(--quiet);max-width:64ch}} details .cmd{{margin:0 0 18px;font-size:14px}}
@@ -75,7 +76,7 @@ footer{{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color
 <h1>Terminal Themes</h1>
 <p>{N} illustrated themes for Windows Terminal and PowerShell. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <ol class="steps">
-<li><h2>Install</h2><button class="cmd" data-c="{e(INSTALL)}"><span>{e(INSTALL)}</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
+<li><h2>Install</h2><button class="cmd" data-c="{e(INSTALL)}"><span>{e(INSTALL)}</span></button><p>{'If PowerShell blocks it, use this instead:' if NPM_READY else 'npm is still checking this new package. Until it works, use this:'}</p><button class="cmd small" data-c="{e(SCRIPT)}"><span>{e(SCRIPT)}</span></button><p>Run it in PowerShell. You need Windows Terminal and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></li>
 <li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
 <li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
 </ol>

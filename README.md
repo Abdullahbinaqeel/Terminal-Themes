@@ -23,6 +23,12 @@ You need Windows 10 or 11, [Windows Terminal](https://aka.ms/terminal) and [Node
 Run this in PowerShell:
 
 ```powershell
+npx terminal-themes
+```
+
+npm is still checking this new package. Until it works, use this:
+
+```powershell
 irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex
 ```
 
