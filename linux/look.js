@@ -102,7 +102,7 @@ const xfce = {
   rc: path.join(config, 'xfce4/terminal/terminalrc'), here: () => has('xfce4-terminal'),
   values(t, picture) {
     const s = t.terminal.scheme
-    return { 'background-mode': picture ? 'TERMINAL_BACKGROUND_IMAGE' : 'TERMINAL_BACKGROUND_SOLID', 'background-image-file': picture || '', 'background-image-style': 'TERMINAL_BACKGROUND_STYLE_FILLED', 'background-image-shading': '1', 'background-darkness': '1', 'color-background': s.background, 'color-foreground': s.foreground, 'color-cursor': s.cursorColor, 'color-cursor-foreground': s.background, 'color-cursor-use-default': 'false',
+    return { 'background-mode': picture ? 'TERMINAL_BACKGROUND_IMAGE' : 'TERMINAL_BACKGROUND_SOLID', 'background-image-file': picture || '', 'background-image-style': 'TERMINAL_BACKGROUND_STYLE_FILLED', 'background-image-shading': '0', 'background-darkness': '1', 'color-background': s.background, 'color-foreground': s.foreground, 'color-cursor': s.cursorColor, 'color-cursor-foreground': s.background, 'color-cursor-use-default': 'false',
       'color-selection': s.foreground, 'color-selection-background': s.selectionBackground, 'color-selection-use-default': 'false', 'color-bold-use-default': 'true', 'color-bold-is-bright': 'false', 'color-use-theme': 'false', 'color-background-vary': 'false', 'color-palette': colours(t).join(';'), 'misc-cursor-shape': 'TERMINAL_CURSOR_SHAPE_IBEAM' }
   },
   old() { const m = /(\d+)\.(\d+)/.exec(run('xfce4-terminal', '--version') || ''); return m && Number(m[1]) < 2 && Number(m[2]) < 1 },

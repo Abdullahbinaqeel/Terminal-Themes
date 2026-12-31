@@ -18,7 +18,7 @@ spawn zsh -il; log_file -noappend $env(OUT)/tab.txt; sleep 4
 foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "echo done"} { send "$c\r"; sleep 3.5 }
 send "exit\r"; expect eof
 X
-OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|[0-9a-f]\{7\}" "changed" "failed" "3\.[0-9]s" "command not found" "Switched to" "memory" "disk"; do ok "tab shows $w" "grep -q '$w' '$out/tab.txt'"; done
+OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|linux\|[0-9a-f]\{7\}" "changed" "failed" "3\.[0-9]s" "command not found" "Switched to" "memory" "disk"; do ok "tab shows $w" "grep -q '$w' '$out/tab.txt'"; done
 ok "no errors" "! grep -qE 'load.zsh:|_tt_[a-z]+:|Error' '$out/tab.txt'"; sleep 3; ok "no helper left" "! pgrep -f 'draw.js serve'"
 
 shot() { screencapture -x "$out/$1.png"; }

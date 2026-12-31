@@ -16,7 +16,7 @@ jobs:
           case "${{ matrix.image }}" in
             ubuntu*|debian*) setup="apt-get -qq update && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y curl xz-utils zsh expect git procps >/dev/null && curl -fsSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1" ;;
             fedora*) setup="dnf -qy install nodejs npm zsh expect git procps-ng util-linux diffutils >/dev/null" ;;
-            arch*) setup="pacman -Syq --noconfirm nodejs npm zsh expect git procps-ng >/dev/null" ;;
+            arch*) setup="pacman -Syq --noconfirm nodejs npm zsh expect git procps-ng diffutils >/dev/null" ;;
             alpine*) setup="apk add -q bash nodejs npm zsh expect git procps" ;;
           esac
           docker run --rm -e CI=1 -e PART=shell -e LANG=C.UTF-8 -e SHELL=/bin/bash -v "$PWD:/w" -w /w ${{ matrix.image }} sh -c "($setup) && bash source/linux-test.sh"
@@ -26,7 +26,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "shell-${{ env.NAME }}", path: out, retention-days: 7 }
   terminals:
-    strategy: { fail-fast: false, matrix: { apps: ["gnome xfce", "konsole alacritty", "kitty ghostty"] } }
+    strategy: { fail-fast: false, matrix: { apps: ["gnome xfce", "konsole alacritty", "kitty"] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: |
-          pk=; for a in ${{ matrix.apps }}; do case $a in gnome) pk+=" gnome-terminal" ;; xfce) pk+=" xfce4-terminal xfconf" ;; ghostty) sudo snap install ghostty --classic ;; *) pk+=" $a" ;; esac; done
+          pk=; for a in ${{ matrix.apps }}; do case $a in gnome) pk+=" gnome-terminal" ;; xfce) pk+=" xfce4-terminal xfconf" ;; *) pk+=" $a" ;; esac; done
           sudo apt-get -qq update; sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y xvfb openbox xdotool imagemagick dbus-x11 zsh fonts-dejavu fonts-noto-core libgl1-mesa-dri $pk > /dev/null
           xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash source/linux-test.sh
         env: { PART: terminals, APPS: "${{ matrix.apps }}", SHELL: /bin/bash }
@@ -43,6 +43,16 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "terminals-${{ env.NAME }}", path: out, retention-days: 7 }
+  ghostty:      # on Arch, where it is a normal package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          docker run --rm -e CI=1 -e PART=terminals -e APPS=ghostty -e LANG=C.UTF-8 -e SHELL=/bin/bash -v "$PWD:/w" -w /w archlinux:latest sh -c "pacman -Syq --noconfirm ghostty nodejs npm zsh git procps-ng xorg-server-xvfb xorg-xauth openbox xdotool imagemagick dbus mesa diffutils ttf-dejavu > /dev/null; xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash source/linux-test.sh"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: terminals-ghostty, path: out, retention-days: 7 }
   ptyxis:      # not in Ubuntu 24.04, so on Fedora
     runs-on: ubuntu-24.04
     timeout-minutes: 14

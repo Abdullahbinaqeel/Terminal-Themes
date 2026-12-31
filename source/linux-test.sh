@@ -34,6 +34,8 @@ openbox > /dev/null 2>&1 & sleep 1; gsettings list-recursively > "$out/g-before.
 install; cat "$out/npx.txt" 2>/dev/null
 for a in $APPS; do for t in koi mochi rose; do
   node $T/theme.js use $t > "$out/use-$a-$t.txt" 2>&1; begin $a; sleep 6; [ $t != koi ] || xdotool mousemove 500 300 click 1; say "git status --short | head -3"; say "sleep 2" 3; say "false" 2; shot "$a-$t"
+  # the lower part of the window has many colours only when the picture is really there
+  [ $t != mochi ] || { import -window "$(xdotool getactivewindow)" /tmp/win.png; n=$(convert /tmp/win.png -gravity south -crop 100%x35%+0+12 +repage -format %k info:); echo "$a: $n colours below"; case $a in gnome|ptyxis|alacritty) ok "$a opens" "[ ${n:-0} -ge 1 ]" ;; *) ok "$a shows the picture" "[ ${n:-0} -gt 60 ]" ;; esac; }
   [ $t = rose ] && { say "theme use orbit" 4; shot "$a-live"; }; finish
 done; done
 cat "$out"/use-*.txt | sort | uniq -c
