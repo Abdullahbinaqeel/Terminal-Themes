@@ -20,15 +20,17 @@ function run([what, a, b, name]) {
     const KEYS = { BackgroundColor: 'background', TextColor: 'foreground', TextBoldColor: 'foreground', CursorColor: 'cursorColor', SelectionColor: 'selectionBackground', ANSIBlackColor: 'black', ANSIRedColor: 'red', ANSIGreenColor: 'green', ANSIYellowColor: 'yellow', ANSIBlueColor: 'blue', ANSIMagentaColor: 'purple', ANSICyanColor: 'cyan', ANSIWhiteColor: 'white',
       ANSIBrightBlackColor: 'brightBlack', ANSIBrightRedColor: 'brightRed', ANSIBrightGreenColor: 'brightGreen', ANSIBrightYellowColor: 'brightYellow', ANSIBrightBlueColor: 'brightBlue', ANSIBrightMagentaColor: 'brightPurple', ANSIBrightCyanColor: 'brightCyan', ANSIBrightWhiteColor: 'brightWhite' }
     for (const k in KEYS) set(k, colour(s[KEYS[k]]))
-    set('name', $(profile)); set('type', $('Window Settings')); set('ProfileCurrentVersion', $(2.07)); set('Font', pack($.NSFont.fontWithNameSize('Menlo-Regular', 13)))
+    set('name', $(profile)); set('type', $('Window Settings')); set('Font', pack($.NSFont.fontWithNameSize('Menlo-Regular', 13)))
     set('FontAntialias', $(true)); set('FontHeightSpacing', $(1.1)); set('FontWidthSpacing', $(1)); set('CursorType', $(2)); set('CursorBlink', $(false)); set('UseBrightBold', $(false)); set('columnCount', $(120)); set('rowCount', $(32)); set('shellExitAction', $(1)); set('ShowWindowSettingsNameInTitle', $(false))
-    if (b) set('BackgroundImagePath', $(b))      // Terminal turns this into its own kind of link; a ready-made one it calls corrupt
+    if (b) set('BackgroundImagePath', $(b))      // Terminal turns this into its own kind of link, but only without a ProfileCurrentVersion
     const file = a.replace(/[^/]*$/, '') + profile + '.terminal'; p.writeToFileAtomically(file, true)
     // Terminal takes a profile in by opening it, which also opens a window; that window is closed again
     const old = T.windows.id(); $.NSWorkspace.sharedWorkspace.openURL($.NSURL.fileURLWithPath(file))
     for (let i = 0; i < 40 && !sets().includes(profile); i++) delay(0.25)
     if (!sets().includes(profile)) throw new Error('the profile was not added')
-    delay(0.5); T.windows.id().filter(i => !old.includes(i)).forEach(i => { try { T.windows.byId(i).close() } catch (e) {} })
+    const extra = () => T.windows.id().filter(i => !old.includes(i))
+    for (let i = 0; i < 12 && !extra().length; i++) delay(0.25)
+    for (let i = 0; i < 20 && extra().length; i++) { extra().forEach(id => { try { const w = T.windows.byId(id); if (i > 12 || !w.tabs[0].busy()) w.close({ saving: 'no' }) } catch (e) {} }); delay(0.25) }
     $.NSFileManager.defaultManager.removeItemAtPathError(file, null)
   }
   T.defaultSettings = named(profile); T.startupSettings = named(profile); recolour(profile, false)
