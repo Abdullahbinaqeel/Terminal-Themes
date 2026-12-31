@@ -1,5 +1,7 @@
 # Fixes
 
+For a Mac, see [the end of this page](#on-a-mac).
+
 **`npx` cannot be loaded because running scripts is disabled**
 Use this line instead. It installs the same thing:
 
@@ -34,3 +36,20 @@ Restart it. It needs `node` to draw the status line.
 
 **I want everything back as it was**
 `theme off` brings your look back. `theme uninstall` removes the rest.
+
+## On a Mac
+
+**`theme` is not found**
+Open a new tab. If that does not help, run `echo $0`. It should say `zsh`. If not, switch to it with `chsh -s /bin/zsh` and open a new tab.
+
+**Ghostty kept its old colours**
+Press Cmd+Shift+, so it reads its settings again. Background pictures need Ghostty 1.2 or newer.
+
+**The prompt comes from Oh My Zsh, Starship or Powerlevel10k**
+Only one prompt can be active, and the one that loads last wins. Move the `terminal-themes` block to the end of `~/.zshrc`.
+
+**iTerm2 kept its old colours**
+Quit it and open it again. This is only needed after the first theme.
+
+**macOS asks whether one app may control Terminal**
+Say yes, or run `theme use` inside Terminal itself. Terminal takes its colours only this way.

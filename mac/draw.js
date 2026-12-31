@@ -1,0 +1,216 @@
+// Draws the prompt on the Mac. load.zsh starts one of these per tab and asks it for a prompt after every command;
+// while you type it sends a fresh one every 3 seconds when a reading changed, once a minute after 5 quiet minutes.
+// The designs are in themes/<name>/layout.js; everything they use (L, Fit, Pair, Place, ...) is defined here.
+const fs = require('fs'), os = require('os'), path = require('path'), { execFile, execFileSync } = require('child_process')
+const G = globalThis, E = G.E = '\x1b', root = path.dirname(__dirname), env = process.env, mac = process.platform === 'darwin'
+
+// --- What the designs are written with; the same names and results as in the Windows helper ---
+const even = v => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r }      // .NET rounds halves to the even number
+G.M = { Max: Math.max, Min: Math.min, Round: even, Floor: Math.floor, Ceiling: Math.ceil }
+G.Div = (a, b) => Math.trunc(a / b)
+G.Rep = (c, n) => c.repeat(n)
+G.Rgb = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(';')
+G.Color = (hex, t) => `${E}[38;2;${Rgb(hex)}m${t}${E}[39m`
+let square = false
+G.Capsule = (inner, fill) => { if (square) return Color(Dim, '[') + inner + Color(Dim, ']'); const c = Rgb(fill); return `${E}[38;2;${c}m\uE0B6${E}[48;2;${c}m${inner}${E}[49m${E}[38;2;${c}m\uE0B4${E}[0m` }
+G.Bold = t => `${E}[1m${t}${E}[22m`
+G.Sp = n => n > 0 ? ' '.repeat(n) : ''
+G.SB = class { constructor(t = '') { this.t = String(t) } Append(t, n = 1) { this.t += String(t).repeat(n); return this } get length() { return this.t.length } set length(n) { this.t = this.t.slice(0, n) } toString() { return this.t } }
+class Line {
+  constructor() { this.S = new SB(); this.N = 0 }
+  T(hex, t) { if (t.length) this.S.Append(Color(hex, t)); this.N += t.length; return this }
+  B(hex, t) { this.S.Append(Bold(Color(hex, t))); this.N += t.length; return this }
+  On(back, hex, t, bold) { this.S.Append(`${E}[48;2;${Rgb(back)}m${bold ? Bold(Color(hex, t)) : Color(hex, t)}${E}[49m`); this.N += t.length; return this }
+  R(hex, c, n) { return n > 0 ? this.T(hex, c.repeat(n)) : this }
+  Sp(n) { if (n > 0) { this.S.Append(' ', n); this.N += n } return this }
+  To(col) { return this.Sp(col - this.N) }
+  Add(o) { this.S.Append(o.S); this.N += o.N; return this }
+  Raw(s, n) { this.S.Append(s); this.N += n; return this }
+  Cap(back, a, t, bold) { const o = typeof a === 'string' ? bold ? L().B(a, t) : L().T(a, t) : a; this.S.Append(Capsule(o.S, back)); this.N += o.N + 2; return this }
+}
+G.L = () => new Line()
+class Item {
+  constructor(o) { this.Unit = ''; this.Low = false; Object.assign(this, o) }
+  // level: 0 long, 1 short, 2 shortest wording. Sunflower asks with true or false instead.
+  Text(level) {
+    if (typeof level === 'boolean') return this.Value + (this.Unit === '' ? '' : this.Low ? (level ? ' low' : '!') : level ? this.Unit : '')
+    return this.Unit === '' ? this.Value : level === 0 ? this.Value + (this.Low ? ' low' : this.Unit) : (level === 1 ? this.Value : this.Value.replace(' GB', 'G')) + (this.Low ? '!' : '')
+  }
+  Name(width, level) { return (typeof level === 'boolean' || level < 2) && this.Label.length + 1 + this.Text(level).length <= width ? this.Label : this.Short }
+  Width(level) { return (level === 0 || level === true ? this.Label : this.Short).length + 1 + this.Text(level).length }
+}
+for (const [k, f] of Object.entries({
+  Skip(n) { return this.slice(n) }, Take(n) { return this.slice(0, n) }, Sum(f) { return this.reduce((a, x) => a + f(x), 0) }, Max(f) { return Math.max(...this.map(f)) },
+  RemoveAt(i) { this.splice(i, 1) }, Add(x) { this.push(x) } })) Object.defineProperty(Array.prototype, k, { value: f })
+G.Widest = 24
+G.Fit = (items, room, gap, level) => {
+  for (; ; items.pop()) {
+    const tile = Math.min(Widest, Div(room + gap, items.length) - gap)
+    for (let l = 0; l < 3; l++) if (tile >= items.Max(x => x.Width(l))) { level(l); return tile }
+    if (items.length === 1) { level(2); return Math.max(1, tile) }
+  }
+}
+let rows = []
+G.Add = (t, n) => { const line = t instanceof Line; rows.push(line ? String(t.S) : t); lens.push(line ? t.N : n) }
+G.Gap = () => Add('', 0)
+G.Cut = (share, n) => { const v = even(Math.max(0, Math.min(1, share)) * n); return v === 0 && share > 0 ? 1 : v }
+G.Hot = (x, hex) => x.Low ? Red : hex
+let fixed; const DAYS = 'Sun Mon Tue Wed Thu Fri Sat'.split(' '), MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), two = n => String(n).padStart(2, '0')
+G.Clock = f => { const d = fixed || new Date(); return f.replace(/HH|mm|ddd|dd|d|MMM|MM/g, k => ({ HH: two(d.getHours()), mm: two(d.getMinutes()), ddd: DAYS[d.getDay()], dd: two(d.getDate()), d: d.getDate(), MMM: MONTHS[d.getMonth()], MM: two(d.getMonth() + 1) })[k]) }
+G.DateTime = { Now: { ToString: f => Clock(f) } }
+G.Pair = (x, tile, level, name, value) => { const v = x.Text(level), n = x.Name(tile, level); return L().T(name, n).Sp(tile - n.length - v.length).T(Hot(x, value), v) }
+// Full path, current folder standing out
+let sep = '/'
+G.Where = (p, quiet, strong) => { let e = p.length; while (e && p[e - 1] === sep) e--; const cut = p.slice(0, e).lastIndexOf(sep) + 1; return L().T(quiet, p.slice(0, cut)).B(strong, p.slice(cut)) }
+G.PathText = p => String(Where(p, Dim, Text).S)
+const notes = G.notes = { TryGetValue: (d, out) => { out(notes.all[d]); return notes.all[d] !== undefined }, all: {} }; G.hideNote = false
+G.Git = (brief, strong, quiet, gap = '  ') => {
+  const note = brief ? '' : notes.all[dir] || '', o = L(); if (branch !== '') { o.T(strong, branch); if (note) o.T(quiet, gap + note) }
+  if (venv !== '') o.T(quiet, (o.N > 0 ? gap : '') + venv); if (admin) o.T(Orange, (o.N > 0 ? gap : '') + 'admin'); return o
+}
+// Path, git, then the run time or "failed" at the right edge. The path is never shortened: when too long it gets its own row.
+G.Place = (w, end, path, git, join, run) => {
+  let g = git(false); const tail = rightLen, o = L().Sp(2)
+  if (2 + path.N + (g.N > 0 ? join.N + g.N : 0) + (tail > 0 ? tail + 2 : 0) > w) {
+    if (2 + path.N > w) path = Where(shown, Dim, Text)
+    Add(L().Sp(2).Add(path)); if (g.N + tail === 0) return
+    if (2 + g.N + (tail > 0 ? tail + 2 : 0) > w) g = git(true); o.Add(g)
+  } else { o.Add(path); if (g.N > 0) o.Add(join).Add(g) }
+  if (tail > 0) { const room = Math.max(end, o.N + tail + 2) - o.N - tail - 2; o.Sp(1).Add(!run || room < 1 ? L().Sp(Math.max(0, room)) : run(room)).Sp(1).Raw(right, tail) }
+  else if (run && end - o.N > 2) o.Sp(1).Add(run(end - o.N - 1))
+  Add(o)
+}
+function rowsFor(design, s, w) {
+  Object.assign(G, { shown: s.path, dir: s.dir, branch: s.branch, venv: s.venv, right: s.right, rightLen: s.rightLen, admin: s.admin, state: s.ok ? Orange : Fail, Widest: design.Widest || 24 })
+  rows = []; G.lens = []; design.Layout(w); return rows
+}
+
+// --- Readings ---
+const GB = 2 ** 30; let cpu = -1, before, cpuAt = 0, memory, battery, slow = 0
+function readCpu() {
+  if (Date.now() - cpuAt < 700) return
+  const now = os.cpus().reduce((a, c) => { a.idle += c.times.idle; for (const t of Object.values(c.times)) a.all += t; return a }, { idle: 0, all: 0 })
+  if (before && now.all > before.all) cpu = Math.max(0, Math.min(1, 1 - (now.idle - before.idle) / (now.all - before.all)))
+  before = now; cpuAt = Date.now()
+}
+// Used memory the way Activity Monitor counts it: apps, wired and compressed. os.freemem() leaves out what macOS would give back.
+function memoryFrom(text) {
+  const page = Number(/page size of (\d+)/.exec(text)?.[1]), n = k => Number(new RegExp(k + ':\\s+(\\d+)').exec(text)?.[1] || 0)
+  return page ? Math.max(0, os.totalmem() - page * (n('Anonymous pages') - n('Pages purgeable') + n('Pages wired down') + n('Pages occupied by compressor'))) : undefined
+}
+function batteryFrom(text) { const m = /(\d+)%;\s*([^;]+)/.exec(text); return m && { percent: Number(m[1]), charging: /^(charging|finishing)/.test(m[2]), plugged: /AC Power/.test(text) } }
+const ask = (cmd, args, done) => execFile(cmd, args, { timeout: 4000 }, (e, out) => { if (!e) done(out) })
+function readSystem(first) {
+  readCpu(); if (!mac) { memory = os.freemem(); return }
+  if (first) { try { memory = memoryFrom(execFileSync('/usr/bin/vm_stat', { encoding: 'utf8', timeout: 1000 })) } catch {} } else ask('/usr/bin/vm_stat', [], t => { memory = memoryFrom(t) })
+  if (first) { try { battery = batteryFrom(execFileSync('/usr/bin/pmset', ['-g', 'batt'], { encoding: 'utf8', timeout: 1000 })) } catch {}; slow = Date.now() } else if (Date.now() - slow > 30000) { slow = Date.now(); ask('/usr/bin/pmset', ['-g', 'batt'], t => { battery = batteryFrom(t) }) }
+}
+function readings() {
+  const list = [new Item({ Label: 'cpu', Short: 'cpu', Share: Math.max(0, cpu), Value: cpu < 0 ? '...' : even(cpu * 100) + '%', Low: cpu > 0.9 })]
+  if (memory !== undefined) { const f = memory / os.totalmem(); list.push(new Item({ Label: 'memory', Short: 'mem', Share: 1 - f, Value: (memory / GB).toFixed(1) + ' GB', Unit: ' free', Low: f < 0.1 })) }
+  const other = /^\/Volumes\/[^/]+/.exec(dir), disks = [['disk', '/']]; if (other) disks.push([clean(path.basename(other[0])).slice(0, 8), other[0]])
+  for (const [name, at] of disks) try { const s = fs.statfsSync(at), f = s.bavail / s.blocks; list.push(new Item({ Label: name, Short: name, Share: 1 - f, Value: even(s.bavail * s.bsize / GB) + ' GB', Unit: ' free', Low: f < 0.1 })) } catch {}
+  if (battery) list.push(new Item({ Label: battery.charging ? 'charging' : 'battery', Short: 'bat', Share: battery.percent / 100, Value: battery.percent + '%', Low: battery.percent < 20 && !battery.plugged }))
+  return list
+}
+G.Items = readings
+
+function branchOf(d) {
+  for (; d; d = path.dirname(d) === d ? '' : path.dirname(d)) try {
+    let g = path.join(d, '.git'); if (fs.statSync(g).isFile()) g = path.resolve(d, fs.readFileSync(g, 'utf8').trim().replace(/^gitdir:\s*/, ''))
+    const h = fs.readFileSync(path.join(g, 'HEAD'), 'utf8').trim(); return clean(h.startsWith('ref: refs/heads/') ? h.slice(16) : h.slice(0, 7))
+  } catch {}
+  return ''
+}
+// Without Apple's developer tools /usr/bin/git only opens an install window, so it is left alone then
+let gitWorks; const canGit = () => gitWorks ??= !mac || (env.PATH || '').split(':').some(p => p !== '/usr/bin' && fs.existsSync(path.join(p, 'git'))) || (() => { try { execFileSync('/usr/bin/xcode-select', ['-p'], { stdio: 'ignore' }); return true } catch { return false } })()
+let gitNow
+function startGit(d, done) {
+  if (gitNow) gitNow.kill(); if (!canGit()) return
+  const p = gitNow = execFile('git', ['--no-optional-locks', 'status', '--porcelain', '-b'], { cwd: d, maxBuffer: 1 << 26, windowsHide: true }, (e, out) => {
+    if (gitNow !== p) return; gitNow = undefined; if (e) return
+    const lines = out.split('\n').filter(Boolean), n = [], up = /ahead (\d+)/.exec(lines[0]), down = /behind (\d+)/.exec(lines[0])
+    if (lines.length > 1) n.push(lines.length - 1 + ' changed'); if (up) n.push(up[1] + ' to push'); if (down) n.push(down[1] + ' to pull')
+    if (n.join(', ') !== (notes.all[d] || '')) { notes.all[d] = n.join(', '); done() }
+  })
+}
+
+// --- Colours for terminals that know fewer, square ends where the font has no round ones ---
+const near = (r, g, b) => {
+  const at = v => v < 48 ? 0 : v < 115 ? 1 : Math.min(5, Math.floor((v - 35) / 40)), up = i => i ? 55 + i * 40 : 0, c = [r, g, b].map(at), grey = Math.max(0, Math.min(23, Math.round(((r + g + b) / 3 - 8) / 10)))
+  const far = (x, y, z) => (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2, v = 8 + grey * 10
+  return far(v, v, v) < far(...c.map(up)) ? 232 + grey : 16 + 36 * c[0] + 6 * c[1] + c[2]
+}
+const app = env.TERM_PROGRAM || '', full = /truecolor|24bit/i.test(env.COLORTERM || '') || (app === 'Apple_Terminal' && Number(env.TERM_PROGRAM_VERSION) >= 464)      // Terminal knows all colours since macOS 26
+   || /^(iTerm\.app|ghostty|vscode|WezTerm|WarpTerminal|Hyper)$/.test(app) || /kitty|ghostty|direct/.test(env.TERM || '')
+const round = /^(ghostty|vscode|WezTerm)$/.test(app) || env.ITERM_PROFILE === 'Terminal Themes' || /kitty|ghostty/.test(env.TERM || '')
+function suit(t, isFull = full, isRound = round) {
+  if (!isRound) t = t.replace(/\x1b\[38;2;([\d;]+)m[\uE0B6\uE0B4]/g, '\x1b[48;2;$1m \x1b[49m')
+  return isFull ? t : t.replace(/([34])8;2;(\d+);(\d+);(\d+)/g, (m, k, r, g, b) => `${k}8;5;${near(+r, +g, +b)}`)
+}
+const clean = t => t.normalize('NFC').replace(/[\x00-\x1f\x7f-\x9f]/g, '?')
+// zsh must know which characters take no room, and % is special in prompts
+const forZsh = t => t.replace(/%/g, '%%').replace(/(?:\x1b\[[\d;]*m)+/g, '%{$&%}')
+const visible = t => t.replace(/\x1b\[[\d;]*m/g, '').length
+
+function load(name) {
+  const file = path.join(root, 'themes', path.basename(name), 'layout.js'), design = require(file)
+  Object.assign(G, design.colors); square = design.square; return design
+}
+const current = () => { try { return fs.readFileSync(path.join(root, 'current.txt'), 'utf8').trim() } catch { return '' } }
+const partOfDay = h => h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening'
+function hello(design) {
+  const user = os.userInfo().username, who = clean(user.toLowerCase().replace(/(^|[^a-z0-9'])([a-z])/g, (m, a, b) => a + b.toUpperCase()))
+  return design.hello(partOfDay(new Date().getHours()), who)
+}
+
+function took(ms) { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s` : s >= 2 ? s.toFixed(1) + 's' : '' }
+function promptFor(design, q) {
+  let text = '', n = 0; const t = took(q.ms)
+  if (t) { text = Capsule(Color(design.soft, t), design.colors.Surface); n = t.length + 2 }
+  if (!q.ok) { if (n) { text += ' '; n++ } text += Capsule(Bold(Color(design.failInk, 'failed')), design.failBack); n += 8 }
+  const w = q.columns - 1, mark = '  ' + (design.pre ? Color(design.colors.Rail, design.pre) : '') + Bold(Color(q.ok ? design.colors.Orange : design.markFail, design.mark)) + ' '
+  if (w < 30) return '\n' + Color(design.colors.Dim, clean(q.cwd)) + ' ' + Color(q.ok ? design.colors.Orange : design.markFail, '>') + ' '
+  G.dir = q.cwd
+  return '\n' + rowsFor(design, { path: clean(q.cwd), dir: q.cwd, branch: branchOf(q.cwd), venv: clean(path.basename(q.venv)), right: text, rightLen: n, ok: q.ok, admin: process.getuid?.() === 0 }, w).join(E + '[0m\n') + E + '[0m\n' + mark
+}
+
+// zsh writes: id US cwd US exit code US milliseconds US venv US columns EOT, or "stop", or "size" US columns.
+// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once EOT
+const US = '\x1f', END = '\x04'
+function serve(parent) {
+  let name, design, q, last = '', timer, asked = 0, reading = false, greeted = false
+  const send = force => {
+    const now = current(); if (now !== name) { name = now; design = now ? load(now) : undefined }
+    if (!design) { process.stdout.write([q.id, '', '', ''].join(US) + END); return }
+    const p = forZsh(suit(promptFor(design, q))), greet = greeted ? '' : '\n' + suit(hello(design)) + '\n'; if (!force && p === last) return; last = p; greeted = true
+    process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet].join(US) + END)
+  }
+  const again = () => { try { if (reading) send(false) } catch {} }
+  const next = () => {
+    clearTimeout(timer); const d = new Date(), minute = 60050 - d.getSeconds() * 1000 - d.getMilliseconds()
+    timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading ? Math.min(3000, minute) : minute)
+  }
+  const alive = () => { try { process.kill(parent, 0) } catch (e) { if (e.code === 'ESRCH') process.exit() } }
+  let rest = ''
+  process.stdin.setEncoding('utf8'); process.stdin.on('data', t => {
+    const list = (rest + t).split(END); rest = list.pop()
+    for (const m of list) {
+      const f = m.split(US)
+      if (f[0] === 'stop') { reading = false; continue }
+      if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; again() } continue }
+      q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80 }
+      asked = Date.now(); reading = true; readCpu()
+      try { send(true) } catch (e) { process.stdout.write([q.id, '', '', ''].join(US) + END); if (env.TERMINAL_THEMES_DEBUG) console.error(e) }
+      if (branch) startGit(q.cwd, again); next()
+    }
+  })
+  process.stdin.on('end', () => process.exit()); process.stdout.on('error', () => process.exit())
+  for (const s of ['SIGINT', 'SIGQUIT', 'SIGTSTP']) try { process.on(s, () => {}) } catch {}      // meant for your commands, not for this
+  readSystem(true)
+}
+
+if (require.main === module) {
+  const [cmd, a] = process.argv.slice(2)
+  if (cmd === 'serve') serve(Number(a))
+} else module.exports = { load, rowsFor, Item, promptFor, hello, suit, forZsh, visible, memoryFrom, batteryFrom, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }

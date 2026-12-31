@@ -2,6 +2,7 @@
 # Coloured themes: palettes.py (colours), layouts.py (info rows and prompt), art1.py/art2.py (backgrounds).
 # Pitch-black themes: noir.py (colours, info rows, prompt), noir1.py/noir2.py/noir3.py (drawings), ink.py (drawing tools). engine.*: shared code.
 import sys,json,re,shutil,subprocess,pathlib,datetime,tempfile
+import mac
 from concurrent.futures import ThreadPoolExecutor
 from palettes import THEMES
 from layouts import D
@@ -68,6 +69,7 @@ def build(name):
         theme=dict(tab=dict(background=H(bg)+'FF',unfocusedBackground=H(row)+'FF',showCloseButton='hover'),tabRow=dict(background=H(row)+'FF',unfocusedBackground=H(row)+'FF'),window=dict(applicationTheme='light' if t['light'] else 'dark',frame=H(row)+'FF',unfocusedFrame=H(row)+'FF',useMica=False)),scheme=scheme),
       claude=dict(base='light-daltonized' if t['light'] else 'dark-daltonized',overrides={k:H(v) for k,v in ov.items()})),
       open(out/'theme.json','w',encoding='utf-8',newline='\n'),indent=2); (out/'theme.json').open('a',newline='\n').write('\n')
+    mac.build(name)   # the same design for the Mac
     dll=pathlib.Path(tempfile.mkdtemp())/'check.dll'   # only to see that it compiles; every PC builds its own
     p=subprocess.run(['powershell','-NoProfile','-NonInteractive','-Command',f"Add-Type -Path '{f/(name+'.cs')}' -ReferencedAssemblies System.Core -OutputAssembly '{dll}'"],capture_output=True,text=True)
     weak=[k for k in ('soft','dim','acc','cmd','low') if ratio(t[k],bg)<4.4]

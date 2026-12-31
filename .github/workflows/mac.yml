@@ -1,0 +1,20 @@
+# Installs the themes on real Macs, uses them in zsh, Terminal, iTerm2 and Ghostty, and keeps pictures of the result.
+name: Mac
+on:
+  push: { branches: [mac] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26], part: [terminal, apps] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: bash source/mac-test.sh
+        env: { PART: "${{ matrix.part }}" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.os }}-${{ matrix.part }}", path: out, retention-days: 7 }
