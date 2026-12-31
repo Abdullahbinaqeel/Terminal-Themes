@@ -1,6 +1,6 @@
 {
   "name": "terminal-themes",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "40 illustrated themes for Windows Terminal, the Mac terminals and Claude Code. Switch with one command.",
   "bin": { "terminal-themes": "cli.js" },
   "files": ["cli.js", "theme.js", "mac", "load.ps1", "install.ps1", "uninstall.ps1", "Themes.html", "themes", "screenshots", "!**/*.dll"],

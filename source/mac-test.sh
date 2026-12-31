@@ -47,6 +47,7 @@ for t in koi lily orbit mochi printout kapow-black off; do await /tmp/ready-$t |
 await /tmp/inside-done 20; cat "$out/inside.txt"
 for t in koi lily orbit mochi printout kapow-black; do ok "Terminal takes $t" "grep -q '^Terminal Themes $t, ' '$out/inside.txt'"; done
 ok "off: Terminal" "tail -1 '$out/inside.txt' | grep -vq 'Terminal Themes'"; ok "off: Claude" "grep -q '\"dark\"' ~/.claude/settings.json"
+ok "no windows left behind" "grep -q '^Terminal Themes kapow-black, 6,' '$out/inside.txt'"
 fi
 if [ "$PART" != terminal ]; then
 # iTerm2 and Ghostty
