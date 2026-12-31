@@ -5,11 +5,11 @@ out=$PWD/out; mkdir -p "$out"; bad=0; ok() { if eval "$2"; then echo "ok   $1"; 
 . /etc/os-release; echo "$PRETTY_NAME, node $(node -v), $(bash --version | head -1), $(zsh --version)"; export TERMINAL_THEMES_DEBUG=1 SHELL=${SHELL:-/bin/bash}; T=~/.terminal-themes; git config --global --add safe.directory "$PWD"
 printf 'export MINE=1\n' > ~/.bashrc; printf 'export MINE=1\n' > ~/.zshrc; cp ~/.bashrc /tmp/rc; mkdir -p ~/.claude; echo '{"theme":"dark"}' > ~/.claude/settings.json
 npm pack --silent; tgz=$PWD/$(ls terminal-themes-*.tgz)
-install() { (cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx install" "[ -f $T/theme.js ] && grep -q load.bash ~/.bashrc && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.bashrc"; }
+install() { (cd /tmp && npx --yes terminal-themes@latest koi); ok "npx install" "[ -f $T/theme.js ] && grep -q load.bash ~/.bashrc && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.bashrc"; }
 uninstall() { node $T/mac/install.js uninstall; ok "uninstall" "[ ! -e $T ] && cmp -s ~/.bashrc /tmp/rc && cmp -s ~/.zshrc /tmp/rc"; ok "Claude back" "grep -q '\"dark\"' ~/.claude/settings.json"; }
 
 if [ "$PART" = shell ]; then
-install; ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/Themes.html; (cd / && TERMINAL_THEMES_PACKAGE=$tgz node $HOME/.terminal-themes/theme.js update); ok "theme update" "[ -f $HOME/.terminal-themes/Themes.html ] && grep -q koi $HOME/.terminal-themes/current.txt && [ \$(grep -c 'terminal-themes >>>' ~/.zshrc) = 1 ]"; ok "attacks run nothing" "node source/attacks.js"
+install; ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/Themes.html; (cd / && node $HOME/.terminal-themes/theme.js update); ok "theme update" "[ -f $HOME/.terminal-themes/Themes.html ] && grep -q koi $HOME/.terminal-themes/current.txt && [ \$(grep -c 'terminal-themes >>>' ~/.zshrc) = 1 ]"; ok "attacks run nothing" "node source/attacks.js"
 cat > /tmp/tab.exp <<'X'
 set timeout 15; set env(TERM) xterm-256color; set env(COLORTERM) truecolor; set stty_init "rows 40 columns 110"; set sh $env(SH)
 spawn $sh -i; log_file -noappend $env(OUT)/tab-$sh.txt; sleep 3

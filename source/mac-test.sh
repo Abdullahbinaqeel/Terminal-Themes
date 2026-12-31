@@ -7,8 +7,8 @@ printf 'export MINE=1\n' > ~/.zshrc; mkdir -p ~/.claude; echo '{"theme":"dark"}'
 sudo chsh -s /bin/zsh "$USER"; export SHELL=/bin/zsh
 [ "$PART" = terminal ] || { brew install --cask iterm2 ghostty > "$out/brew.txt" 2>&1; echo "brew $?"; sudo xattr -dr com.apple.quarantine /Applications/iTerm.app /Applications/Ghostty.app; }
 npm pack --silent; tgz=$PWD/$(ls terminal-themes-*.tgz)
-(cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
-ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/Themes.html; (cd / && TERMINAL_THEMES_PACKAGE=$tgz node $HOME/.terminal-themes/theme.js update); ok "theme update" "[ -f $HOME/.terminal-themes/Themes.html ] && grep -q koi $HOME/.terminal-themes/current.txt && [ \$(grep -c 'terminal-themes >>>' ~/.zshrc) = 1 ]"; ok "attacks run nothing" "node source/attacks.js"; ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
+(cd /tmp && npx --yes terminal-themes@latest koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
+ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/Themes.html; (cd / && node $HOME/.terminal-themes/theme.js update); ok "theme update" "[ -f $HOME/.terminal-themes/Themes.html ] && grep -q koi $HOME/.terminal-themes/current.txt && [ \$(grep -c 'terminal-themes >>>' ~/.zshrc) = 1 ]"; ok "attacks run nothing" "node source/attacks.js"; ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
 echo '{"workspace":{"current_dir":"'$PWD'"}}' | COLUMNS=120 node ~/.terminal-themes/themes/koi/statusline.js | tee "$out/claude-bar.txt"; echo; ok "claude bar" "grep -q disk '$out/claude-bar.txt'"
 
 # a tab in zsh: greeting, git, failed command, a slow one, switching, no helper left behind
