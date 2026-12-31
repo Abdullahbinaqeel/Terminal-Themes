@@ -207,16 +207,21 @@ function greeting(design, name, q, bash) {
     if (!fs.existsSync(path.join(root, 'vscode.txt')) || q.rows < 11 || q.columns <= wide + long + 6) return colours + text
     const png = fs.readFileSync(path.join(dir, 'small.png')), rows = Array.from({ length: high }, (_, i) => side[i - 2] === undefined ? '' : `${E}[${wide + 4}G${side[i - 2]}`)
     // The rows are there first. The picture is put on them and the cursor goes back to where it was.
-    return `${bash ? path.basename(name) + '\x03' : ''}${colours}${rows.join('\n')}\r${E}[${high - 1}A${E}[3G${E}7${E}]1337;File=inline=1;size=${png.length};width=${wide};height=${high};preserveAspectRatio=1:${bash ? '\x03' : png.toString('base64')}${E}\\${E}8${E}[${high - 1}B\r\n`
+    const fresh = q.again === 2 ? `${E}[${q.rows};1H${'\n'.repeat(q.rows)}${E}[H` : ''
+    return `${bash ? path.basename(name) + '\x03' : ''}${fresh}${colours}${rows.join('\n')}\r${E}[${high - 1}A${E}[3G${E}7${E}]1337;File=inline=1;size=${png.length};width=${wide};height=${high};preserveAspectRatio=1:${bash ? '\x03' : png.toString('base64')}${E}\\${E}8${E}[${high - 1}B\r\n`
   } catch { return text }
 }
 
-// The same picture for the right side of the whole terminal: the shell lays it there with every prompt, see-through. "row column columns rows bytes theme"
+// The same picture for the right side of the whole terminal, see-through, laid over it with every prompt: "theme US number US codes that place it".
+// One piece for each row, because VS Code drops a piece when its last row is erased. A piece may come out a row taller, so the last row stays empty.
+let laid = 0
 function art(name, q) {
   try {
-    const dir = path.join(root, 'themes', path.basename(name)); if (app !== 'vscode' || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return ''
-    const ratio = Number(fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n')[2]), cols = Math.floor(Math.min(q.rows * ratio, q.columns * .6)), rows = Math.min(q.rows, Math.ceil(cols / ratio))
-    return cols > 0 ? [q.rows - rows + 1, q.columns - cols + 1, cols, rows, fs.statSync(path.join(dir, 'wide.png')).size, path.basename(name)].join(' ') : ''
+    const at = /^1\.(\d+)/.exec(env.TERM_PROGRAM_VERSION || ''); if (app !== 'vscode' || !at || at[1] < 110 || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return ''
+    const dir = path.join(root, 'themes', path.basename(name)), ratio = Number(fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n')[2]), png = fs.readFileSync(path.join(dir, 'wide.png')), w = png.readUInt32BE(16), h = png.readUInt32BE(20)
+    const cols = Math.floor(Math.min((q.rows - 1) * ratio, q.columns * .6)), high = Math.min(q.rows - 1, Math.ceil(cols / ratio)), id = 7000 + ++laid % 200; if (!(cols > 0)) return ''
+    const rows = Array.from({ length: high }, (_, y) => { const from = Math.round(y * h / high); return `${E}[${q.rows - high + y};${q.columns - cols + 1}H${E}_Ga=p,i=${id},q=2,C=1,c=${cols},r=1,x=0,y=${from},w=${w},h=${Math.round((y + 1) * h / high) - from}${E}\\` })
+    return [path.basename(name), id, `${rows.join('')}${E}8`].join(US)
   } catch { return '' }
 }
 
@@ -231,8 +236,8 @@ function promptFor(design, q) {
   return '\n' + rowsFor(design, { path: clean(q.cwd), dir: q.cwd, branch: branchOf(q.cwd), venv: clean(path.basename(q.venv)), right: text, rightLen: n, ok: q.ok, admin: process.getuid?.() === 0 }, w).join(E + '[0m\n') + E + '[0m\n' + mark
 }
 
-// zsh writes: id US cwd US exit code US milliseconds US venv US columns US rows US 1 to get the greeting again EOT, or "stop", or "size" US columns US rows.
-// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once US where the picture goes (see art) EOT
+// zsh writes: id US cwd US exit code US milliseconds US venv US columns US rows US 1 to get the greeting again, 2 on an empty screen EOT, or "stop", or "size" US columns US rows.
+// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once US the picture (see art) EOT
 // bash also gets the number of rows above the input and the width before it. It cannot take news while you type, so git is waited for a moment.
 // Its "width" US text is answered with the room the text takes.
 const US = '\x1f', END = '\x04'
@@ -268,7 +273,7 @@ function serve(parent, bash) {
       if (f[0] === 'stop') { reading = false; continue }
       if (f[0] === 'width') { process.stdout.write(['width', widthOf(f[1] || '')].join(US) + END); continue }
       if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; q.rows = Number(f[2]) || q.rows; again() } continue }
-      q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80, rows: Number(f[6]) || 24, again: f[7] === '1' }
+      q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80, rows: Number(f[6]) || 24, again: Number(f[7]) || 0 }
       asked = Date.now(); reading = true; readCpu()
       if (bash) { answer(q); next(); continue }
       try { send(true) } catch (e) { process.stdout.write([q.id, '', '', ''].join(US) + END); if (env.TERMINAL_THEMES_DEBUG) console.error(e) }

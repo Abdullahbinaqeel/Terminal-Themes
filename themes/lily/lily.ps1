@@ -55,7 +55,7 @@ function global:prompt {
         try { $leaf = Split-Path $path -Leaf; $Host.UI.RawUI.WindowTitle = $(if ($leaf) { $leaf } else { $path }) } catch {}
     }
     $global:LASTEXITCODE = $code
-    "$osc`n$e[J$rows`n  $(Format-Mono $state "$($Mono.Mark) ")$(Get-MonoArt)"
+    "$osc`n$e[J$rows`n  $(Format-Mono $state "$($Mono.Mark) ")"
 }
 
 if (Get-Module PSReadLine) {
@@ -78,7 +78,7 @@ if (Get-Module PSReadLine) {
         $Mono.Ask = [bool][Microsoft.PowerShell.PSConsoleReadLine].GetMethod('ReadLine', [type[]]@([Management.Automation.Runspaces.Runspace], [Management.Automation.EngineIntrinsics], [Nullable[bool]]))
         function global:PSConsoleHostReadLine {
             $worked = $?
-            [Monolith]::BeginInput(); if ($Mono.Full) { try { [Monolith]::Lay($Mono.Full, $Mono.Ratio) } catch {} }
+            [Monolith]::BeginInput(); if ($Mono.Code) { Show-MonoArt }
             try { $line = if ($Mono.Ask) { [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($Host.Runspace, $ExecutionContext, $worked) } else { [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($Host.Runspace, $ExecutionContext) } } finally { [Monolith]::EndInput() }
             # output going to a file or variable gets plain, color-free text
             $Mono.Plain = $line -match '>|Out-File|Out-String|Tee-Object|Set-Content|Add-Content|Set-Clipboard|\bclip\b'
@@ -172,22 +172,15 @@ if ($Mono.Fancy -and -not [Console]::IsOutputRedirected) {
     try { Update-FormatData -PrependPath "$PSScriptRoot\errors.format.ps1xml", "$PSScriptRoot\files.format.ps1xml" } catch {}
 }
 
-# --- VS Code has no background picture, so the theme's picture is laid over the right side with every prompt, see-through, and the cursor goes back ---
-function global:Get-MonoArt {
-    if (-not $Mono.Code) { return '' }
+# --- VS Code has no background picture, so the helper puts the theme's picture on the right side with every prompt, where no text is (see Lay) ---
+function global:Show-MonoArt {
     try {
         if ($null -eq $Mono.Art) {
-            $Mono.Art = ''
-            if (Test-Path "$(if ($TerminalThemes) { $TerminalThemes } else { $PSScriptRoot })\vscode.txt") {
-                $Mono.Ratio = [double]::Parse([IO.File]::ReadAllLines("$PSScriptRoot\small.txt")[2], [Globalization.CultureInfo]::InvariantCulture)
-                if ($env:TERM_PROGRAM_VERSION -match '^1\.(\d+)' -and [int]$Matches[1] -ge 110 -and (Get-Module PSReadLine)) { $Mono.Full = [IO.File]::ReadAllBytes("$PSScriptRoot\full.png"); return '' }      # the helper puts it there, see Lay
-                $png = [IO.File]::ReadAllBytes("$PSScriptRoot\wide.png"); $Mono.ArtSize = $png.Length; $Mono.Art = [Convert]::ToBase64String($png)
-            }
+            $Mono.Art = $env:TERM_PROGRAM_VERSION -match '^1\.(\d+)' -and [int]$Matches[1] -ge 110 -and (Test-Path "$(if ($TerminalThemes) { $TerminalThemes } else { $PSScriptRoot })\vscode.txt")
+            if ($Mono.Art) { $Mono.Full = [IO.File]::ReadAllBytes("$PSScriptRoot\full.png"); $Mono.Ratio = [double]::Parse([IO.File]::ReadAllLines("$PSScriptRoot\small.txt")[2], [Globalization.CultureInfo]::InvariantCulture) }
         }
-        $w = [Console]::WindowWidth; $h = [Console]::WindowHeight; if (-not $Mono.Art -or $w -lt 60 -or $h -lt 8) { return '' }
-        $cols = [int][Math]::Floor([Math]::Min($h * $Mono.Ratio, $w * 0.6)); $rows = [int][Math]::Min($h, [Math]::Ceiling($cols / $Mono.Ratio)); $e = $Mono.E
-        "${e}7$e[$($h - $rows + 1);$($w - $cols + 1)H$e]1337;File=inline=1;size=$($Mono.ArtSize);width=$cols;height=$rows;preserveAspectRatio=0:$($Mono.Art)$e\${e}8"
-    } catch { '' }
+        if ($Mono.Art) { [Monolith]::Lay($Mono.Full, $Mono.Ratio) }
+    } catch { $Mono.Art = $false }
 }
 # --- A small part of it is shown next to the greeting, in the theme's colours ---
 function global:Show-MonoHello([string]$text) {

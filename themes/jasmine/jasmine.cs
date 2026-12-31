@@ -218,7 +218,8 @@ public static class Monolith
     static void Next() { var n = DateTime.Now; int minute = 60050 - n.Second * 1000 - n.Millisecond; try { clock.Change(Environment.TickCount - typed < 300000 ? Math.Min(3000, minute) : minute, Timeout.Infinite); } catch { } }
 
     // VS Code 1.110 and newer: puts the theme's picture on the right side, only where no text is, so it hides nothing and keeps its full colours.
-    // Free places of the same width in rows below each other are filled with one piece.
+    // Free places of the same width in rows below each other are filled with one piece. VS Code drops a piece when its last row is erased, and may make it
+    // a row taller: so none reaches across the first row of the prompt or the line you type in, and the last row of the screen stays empty.
     static string art; static int artId;
     public static void Lay(byte[] png, double ratio)
     {
@@ -228,15 +229,15 @@ public static class Monolith
             {
                 ScreenInfo s; if (h.IsInvalid || !GetConsoleScreenBufferInfo(h, out s)) return;
                 int width = s.Right - s.Left + 1, height = s.Bottom - s.Top + 1; if (width < 60 || height < 8) return;
-                int cols = (int)Math.Min(height * ratio, width * 0.6), high = Math.Min(height, (int)Math.Ceiling(cols / ratio)), left = width - cols, top = height - high;
+                int cols = (int)Math.Min((height - 1) * ratio, width * 0.6), high = Math.Min(height - 1, (int)Math.Ceiling(cols / ratio)), left = width - cols, top = height - 1 - high;
                 int pw = png[18] << 8 | png[19], ph = png[22] << 8 | png[23]; if (art == null) art = Convert.ToBase64String(png);
                 string id = "i=" + (7000 + ++artId % 200) + ",q=2"; var t = new StringBuilder(E + "7");
                 for (int i = 0; i < art.Length; i += 4096) t.Append(E + "_G" + (i == 0 ? "a=t,f=100," + id + "," : "") + "m=" + (i + 4096 < art.Length ? 1 : 0) + ";" + art.Substring(i, Math.Min(4096, art.Length - i)) + E + "\\");
-                string[] mine = OwnRows(); int first = s.CursorY - s.Top - mine.Length; if (RowsAbove(width) != mine.Length) mine = new string[0];
+                string[] mine = OwnRows(); int typing = s.CursorY - s.Top, first = typing - RowsAbove(width); if (typing - first != mine.Length) mine = new string[0];
                 var open = new Dictionary<int, int>(); uint n;     // start and end of a free place -> the row it began in
                 for (int y = 0; y <= high; y++)
                 {
-                    var free = new HashSet<int>();
+                    var free = new HashSet<int>(); bool cut = top + y == first || top + y == typing + 1;
                     if (y < high)
                     {
                         var c = new StringBuilder(cols + 1); var a = new ushort[cols]; int at = s.Left + left | s.Top + top + y << 16; var busy = new bool[cols + 1]; busy[cols] = true;
@@ -248,7 +249,7 @@ public static class Monolith
                             int b = from > 0 ? from + 1 : 0, e = x < cols ? x - 1 : x; if (e - b >= (from > 0 && x < cols ? 12 : 3)) free.Add(b << 12 | e); from = x + 1;     // one column of air next to text
                         }
                     }
-                    foreach (int f in open.Keys.ToArray()) if (!free.Contains(f))
+                    foreach (int f in open.Keys.ToArray()) if (cut || !free.Contains(f))
                     {
                         int b = f >> 12, e = f & 4095, r = open[f], px = b * pw / cols, py = r * ph / high; open.Remove(f);
                         t.Append(E + "[" + (top + r + 1) + ";" + (left + b + 1) + "H" + E + "_Ga=p," + id + ",C=1,c=" + (e - b) + ",r=" + (y - r) + ",x=" + px + ",y=" + py + ",w=" + Math.Max(1, e * pw / cols - px) + ",h=" + Math.Max(1, y * ph / high - py) + E + "\\");

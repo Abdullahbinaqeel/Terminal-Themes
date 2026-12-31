@@ -29,7 +29,7 @@ def wide(n,t):
     r=lambda n,a,b:np.clip(np.minimum((np.arange(n)+1)/(n*a),(n-np.arange(n))/(n*b)),0,1); see=see*r(size[0],.2,.03)[None,:]*r(size[1],.08,.04)[:,None]; see[see<.02]=0
     return Image.fromarray((np.dstack([c,see])*255+.5).astype('uint8')),round(CELL*size[0]/WIDE,3)
 def full(n,t):
-    """the same part in its full colours, for the places without text (Windows, VS Code 1.110 and newer); see-through where nothing is drawn"""
+    """the same part in its full colours, for the places without text (Windows); see-through where nothing is drawn"""
     x,y,w,h=BOX.get(n) or BOX[n.replace('-black','')]; im=Image.open(ROOT/n/json.loads((ROOT/n/'theme.json').read_text(encoding='utf-8'))['background']).convert('RGB'); k=im.size[0]/1920; x=max(0,x-.25*w)
     size=(round(WIDE*(1920-x)/h),WIDE); a=np.asarray(im.crop([round(v*k) for v in (x,y,1920,y+h)]).resize(size,Image.LANCZOS))/255.
     bg=np.array([int(t['background'][i:i+2],16) for i in (1,3,5)])/255; d=a-bg; d=d*np.clip(.5/max(np.percentile(np.abs(d).max(2),98),.05),1,1.7)

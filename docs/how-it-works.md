@@ -68,8 +68,10 @@ VS Code's terminal has no background picture, but it can show pictures in the te
 
 The right side of the terminal gets the theme's picture with every prompt, as high as the panel and at most 60% as wide. There are two ways, because VS Code can only put a picture over the text, not behind it:
 
-- **Windows, VS Code 1.110 and newer:** the helper reads which places hold text and puts the picture (`full.png`, full colours) only on the free ones. It uses the kitty graphics protocol for that.
-- **Mac, Linux and older versions:** a shell can't read the screen. So `wide.png` is see-through, never stronger than half, and lies over the text, which stays readable. With a screen scaling like 125% you may see faint lines in it, because VS Code draws each row a little over the next.
+- **Windows:** the helper reads which places hold text and puts the picture (`full.png`, full colours) only on the free ones.
+- **Mac and Linux:** a shell can't read the screen. So `wide.png` is see-through, never stronger than half, and lies over the text, which stays readable. Depending on the screen scaling you may see faint lines in it, because VS Code draws each row a little over the next.
+
+Both use the kitty graphics protocol, which VS Code has since version 1.110. Older versions only show the small picture. VS Code drops a picture when its last row is erased, and paints grey where the rest of it was. So it is put there in pieces: on Windows none reaches across the start of the prompt, on Mac and Linux each row is a piece of its own. The last row of the screen stays empty.
 
 New text takes away the part it is written on until the next prompt. On Windows the live readings therefore write only the signs that changed.
 
