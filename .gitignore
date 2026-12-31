@@ -3,6 +3,7 @@ __pycache__/
 source/art/
 state.json
 current.txt
+vscode.txt
 backup/
 *.tgz
 node_modules/

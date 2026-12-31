@@ -20,7 +20,7 @@ if (name && !good(name) && !fs.existsSync(path.join(root, 'themes', path.basenam
 if (from !== root) {
   const windows = /\.(cs|ps1|ps1xml|dll|terminal)$/
   for (const n of fs.readdirSync(themes)) { const to = path.join(root, 'themes', n); fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(path.join(themes, n), to, { recursive: true, filter: f => !windows.test(f) }) }
-  for (const n of ['mac', 'linux', 'screenshots', 'theme.js', 'Themes.html']) if (fs.existsSync(path.join(from, n))) { const to = path.join(root, n); fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(path.join(from, n), to, { recursive: true }) }
+  for (const n of ['mac', 'linux', 'screenshots', 'theme.js', 'vscode.js', 'Themes.html']) if (fs.existsSync(path.join(from, n))) { const to = path.join(root, n); fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(path.join(from, n), to, { recursive: true }) }
 }
 fs.writeFileSync(path.join(root, 'node.txt'), process.execPath + '\n')
 for (const [rc, load, copy] of rcs) {

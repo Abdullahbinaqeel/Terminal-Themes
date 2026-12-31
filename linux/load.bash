@@ -5,7 +5,7 @@
 _tt_root=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd) _tt_node=$(type -P node || cat "$_tt_root/node.txt" 2>/dev/null)
 [[ -x $_tt_node ]] || { echo "  Terminal Themes needs Node.js, which was not found. Get it from https://nodejs.org"; return 0; }
 _tt_own=$PS1 _tt_own2=$PS2 _tt_text= _tt_line= _tt_ink= _tt_log= _tt_in= _tt_out= _tt_void= _tt_code=0
-_tt_id=0 _tt_tries=0 _tt_on=0 _tt_ran=0 _tt_enters=0 _tt_blank=0 _tt_rows=0 _tt_mark=0 _tt_cols=0
+_tt_id=0 _tt_tries=0 _tt_on=0 _tt_ran=0 _tt_enters=0 _tt_blank=0 _tt_rows=0 _tt_mark=0 _tt_cols=0 _tt_again=0
 [[ ${LC_ALL:-${LC_CTYPE:-${LANG-}}} == *[Uu][Tt][Ff]* ]] || { LC_CTYPE=C.UTF-8; } 2>/dev/null      # without a language setting bash would miscount the signs
 export VIRTUAL_ENV_DISABLE_PROMPT=1      # the prompt shows its name itself
 
@@ -45,10 +45,10 @@ _tt_prompt() {
   for try in 1 2; do
     if [[ -z $_tt_in ]]; then (( _tt_tries++ < 5 )) || break; _tt_start || continue; fi
     (( ++_tt_id ))
-    _tt_say "$_tt_id$us$PWD$us$code$us$ms$us${VIRTUAL_ENV-}$us$COLUMNS" && while _tt_hear; do
+    _tt_say "$_tt_id$us$PWD$us$code$us$ms$us${VIRTUAL_ENV-}$us$COLUMNS$us$LINES$us$_tt_again" && while _tt_hear; do
       [[ ${_tt_got[0]} == "$_tt_id" ]] || continue
       [[ -n ${_tt_got[1]} ]] || break 2
-      [[ -n ${_tt_got[4]} && -z ${TERMINAL_THEMES_HELLO-} ]] && printf '%s' "${_tt_got[4]}"; export TERMINAL_THEMES_HELLO=1
+      [[ -n ${_tt_got[4]} ]] && { (( _tt_again )) || [[ ${TERMINAL_THEMES_HELLO-} != "${TERM_PROGRAM:-1}" ]]; } && printf '%s' "${_tt_got[4]}"; export TERMINAL_THEMES_HELLO=${TERM_PROGRAM:-1}; _tt_again=0
       _tt_text=${_tt_got[1]} _tt_line=${_tt_got[2]} _tt_ink=${_tt_got[3]} _tt_rows=${_tt_got[5]} _tt_mark=${_tt_got[6]} _tt_cols=$COLUMNS _tt_on=1
       local title=${PWD//[[:cntrl:]]/?}; printf '\e]0;%s\a' "$title"
       # By name, so nothing in a folder's name is ever run
@@ -62,6 +62,7 @@ _tt_prompt() {
 # Lines whose height is not certain (pasted ones with breaks, tabs, !history) keep their prompt.
 _tt_enter() {
   local t=$READLINE_LINE n LC_ALL time; _tt_log=
+  [[ ${TERM_PROGRAM-} == vscode && ${t//[[:space:]]/} == clear ]] && _tt_again=1      # the small picture comes back after clear
   (( ++_tt_enters == 1 )) && [[ -n $_tt_line && $COLUMNS == "$_tt_cols" ]] || { _tt_blank=0; return 0; }
   [[ -n ${t//[[:space:]]/} ]] || { [[ -n $t ]] || _tt_blank=1; return 0; }
   [[ $t == *[[:cntrl:]]* || $t == *'!'[!\ =\"]* ]] && return 0

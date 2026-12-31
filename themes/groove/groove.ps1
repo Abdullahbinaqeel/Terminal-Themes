@@ -3,7 +3,7 @@
 # ASCII-only on purpose: Windows PowerShell 5.1 misreads UTF-8 files without a BOM.
 
 $global:Mono = @{
-    E = [string][char]27; Fancy = [bool]$env:WT_SESSION; Up = 0; Plain = $false; LastId = 0; Admin = $false
+    E = [string][char]27; Fancy = $env:WT_SESSION -or ($env:TERM_PROGRAM -eq 'vscode' -and $Host.Name -eq 'ConsoleHost'); Code = $env:TERM_PROGRAM -eq 'vscode'; Hello = ''; Up = 0; Plain = $false; LastId = 0; Admin = $false
     L = [string][char]0xE0B6; R = [string][char]0xE0B4      # capsule ends, drawn by Windows Terminal itself
     On = [string][char]0x2501; Off = [string][char]0x2500; Dot = [string][char]0x00B7; Mark = [string][char]0x25C9; Pre = ''; Rail = '7A4A36'
     Soft = 'E0C49F'; Dim = 'BD9C7F'; Faint = 'BD9C7F'; Orange = 'F59A2A'; Red = 'FF8F70'; Surface = '1E0E0A'; FailInk = 'FFFFFF'; FailBack = 'B3262B'
@@ -42,6 +42,7 @@ function global:prompt {
     $right = ''; $rightLen = 0; $last = Get-History -Count 1
     if ($last -and $last.Id -ne $Mono.LastId) {
         $s = ($last.EndExecutionTime - $last.StartExecutionTime).TotalSeconds; $Mono.LastId = $last.Id
+        if ($Mono.Code -and $last.CommandLine -match '^\s*(clear|cls|clear-host)\s*$') { Show-MonoHello $Mono.Hello }
         $took = if ($s -ge 60) { '{0}m {1}s' -f [Math]::Floor($s / 60), [Math]::Floor($s % 60) } elseif ($s -ge 2) { '{0:0.0}s' -f $s }
         if ($took) { $right += [Monolith]::Capsule((Format-Mono $Mono.Soft $took), $Mono.Surface); $rightLen += $took.Length + 2 }
     }
@@ -180,11 +181,29 @@ if ($Mono.Fancy -and -not [Console]::IsOutputRedirected) {
     try { Update-FormatData -PrependPath "$PSScriptRoot\errors.format.ps1xml", "$PSScriptRoot\files.format.ps1xml" } catch {}
 }
 
+# --- VS Code has no background picture, so a part of the theme's picture is shown next to the greeting, in the theme's colours ---
+function global:Show-MonoHello([string]$text) {
+    $Mono.Hello = $text
+    if ($Mono.Code) {
+        try {
+            $e = $Mono.E; $c = [Console]; $info = [IO.File]::ReadAllLines("$PSScriptRoot\small.txt"); $Host.UI.Write($info[1]); $cols, $need = $info[0].Split(' ')
+            $high = $(if ($c::WindowHeight -ge [int]$need) { 7 } else { 6 }); $wide = [int][Math]::Ceiling([int]$cols * $high / 7); $side = @($text.Trim("`n") -split "`n")
+            $long = ($side | ForEach-Object { ($_ -replace "$e\[[\d;]*m").Length } | Measure-Object -Maximum).Maximum
+            if ((Test-Path "$(if ($TerminalThemes) { $TerminalThemes } else { $PSScriptRoot })\vscode.txt") -and $c::WindowHeight -ge 11 -and $c::WindowWidth -gt $wide + $long + 6) {
+                $png = [IO.File]::ReadAllBytes("$PSScriptRoot\small.png"); $rows = 1..$high | ForEach-Object { if ($_ -ge 3 -and $_ - 3 -lt $side.Count) { "$e[$($wide + 4)G$($side[$_ - 3])" } else { '' } }
+                # The rows are there first. The picture is put on them and the cursor goes back, so PowerShell still knows where it is.
+                $text = ($rows -join "`n") + "`r$e[$($high - 1)A$e[3G${e}7$e]1337;File=inline=1;size=$($png.Length);width=$wide;height=$high;preserveAspectRatio=1:$([Convert]::ToBase64String($png))$e\${e}8$e[$($high - 1)B`r`n"
+            }
+        } catch { $text = $Mono.Hello }
+    }
+    $Host.UI.Write($text)
+}
+
 # --- Opening panel, only in a real interactive tab ---
 $monoArgs = [Environment]::GetCommandLineArgs()
-if ($Mono.Fancy -and -not [Console]::IsOutputRedirected -and -not ($monoArgs -match '^[-/](c|command|f|file|e|ec|enc|encodedcommand|noni|noninteractive)$')) {
+if ($Mono.Fancy -and -not [Console]::IsOutputRedirected -and -not ($monoArgs -match '^[-/](c|command|f|file|e|ec|enc|encodedcommand|noni|noninteractive)$' -and -not ($Mono.Code -and $monoArgs -match 'shellIntegration'))) {
     $h = [DateTime]::Now.Hour; $e = $Mono.E
     $part = if ($h -ge 5 -and $h -lt 12) { 'morning' } elseif ($h -ge 12 -and $h -lt 18) { 'afternoon' } else { 'evening' }
     $who = (Get-Culture).TextInfo.ToTitleCase($env:USERNAME)
-    $Host.UI.Write("`n  $e[1m$(Format-Mono $Mono.Orange "Good $part, $who")$e[22m`n  $(Format-Mono $Mono.Dim "side A is playing")`n")
+    Show-MonoHello ("`n  $e[1m$(Format-Mono $Mono.Orange "Good $part, $who")$e[22m`n  $(Format-Mono $Mono.Dim "side A is playing")`n")
 }

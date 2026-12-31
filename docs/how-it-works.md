@@ -61,3 +61,11 @@ Everything is in `~/.terminal-themes`. One marked block at the end of `~/.bashrc
 | Claude Code | `theme` and `statusLine`, as on Windows. |
 
 The prompt is drawn by the same `mac/draw.js` as on a Mac. `linux/load.bash` connects it to bash, `linux/look.js` colours the terminals.
+
+## In VS Code
+
+VS Code's terminal has no background picture, but it can show pictures in the text once `terminal.integrated.enableImages` is on. `vscode.js` adds that line to the settings of VS Code, Insiders, VSCodium, Cursor and Windsurf when they are there, and `theme off` removes it. If you set it yourself, your choice stays.
+
+`themes/<name>/small.png` is a part of the theme's own picture. `small.txt` says how many columns it takes, how many rows a tab needs for it, and the theme's colours. The prompt prints both once in a new tab, when `TERM_PROGRAM` is `vscode`. The colours only count for that tab.
+
+After a change to a theme's picture, run `python source/small.py`.

@@ -28,7 +28,7 @@ function Install-TerminalThemes($Source, $Theme, $NoClaude, $Root, $ProfilePath)
         }
         if ([IO.Path]::GetFullPath($Source).TrimEnd('\') -ne [IO.Path]::GetFullPath($Root).TrimEnd('\')) {
             New-Item -ItemType Directory -Force $Root, "$Root\themes", "$Root\screenshots" | Out-Null
-            foreach ($f in 'theme.js', 'load.ps1', 'uninstall.ps1', 'Themes.html', 'LICENSE') { Copy-Item "$Source\$f" $Root -Force }
+            foreach ($f in 'theme.js', 'vscode.js', 'load.ps1', 'uninstall.ps1', 'Themes.html', 'LICENSE') { Copy-Item "$Source\$f" $Root -Force }
             Copy-Item "$Source\screenshots\*" "$Root\screenshots" -Recurse -Force
             Copy-Item "$Source\themes\*" "$Root\themes" -Recurse -Force
             # Downloaded files can all carry the same old date. A new one makes each theme compile its fresh version.
@@ -77,7 +77,7 @@ function Install-TerminalThemes($Source, $Theme, $NoClaude, $Root, $ProfilePath)
     $global:TerminalThemes = $Root
     function global:theme { if ($args.Count -and $args[0] -eq 'uninstall') { & "$TerminalThemes\uninstall.ps1"; return }; node "$TerminalThemes\theme.js" @args }
     if ($NoClaude) { theme claude off }
-    if (-not $Theme -and (Test-Path "$Root\current.txt")) { & $say 'Updated. Open a new tab to see it.'; return }
+    if (-not $Theme -and (Test-Path "$Root\current.txt")) { theme vscode; & $say 'Updated. Open a new tab to see it.'; return }
     if ($Theme) { theme use $Theme } else { & $say 'Installed. Open a new tab, then try one:'; & $say ''; & $say '  theme random         a surprise'; & $say '  theme gallery        see all of them'; & $say '  theme use lily       pick one'; & $say '' }
 }
 Install-TerminalThemes $PSScriptRoot $Theme $NoClaude $Root $ProfilePath

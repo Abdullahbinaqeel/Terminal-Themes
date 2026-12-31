@@ -31,6 +31,7 @@ const without = list => (list || []).filter(x => x.name !== OURS)
 
 const load = n => read(path.join(themes, n, 'theme.json'))
 const names = () => fs.existsSync(themes) ? fs.readdirSync(themes).filter(n => fs.existsSync(path.join(themes, n, 'theme.json'))) : []
+const editors = require('./vscode.js')
 const state = fs.existsSync(stateFile) ? read(stateFile) : {}
 const claudeOn = () => state.claude !== false && fs.existsSync(claudeDir)
 
@@ -67,6 +68,7 @@ function use(name) {
   }
   if (cl) dress(cl, t, name)
   fs.writeFileSync(currentFile, t.base || name)      // the prompt of new tabs, read by load.ps1
+  editors.on(root, state); write(stateFile, state)
 }
 function dress(cl, t, name) {
   const file = MARK + name + '.json', bar = path.join(themes, t.base || name, 'statusline.js').replace(/\\/g, '/')
@@ -81,7 +83,7 @@ function useOther(name) {
   if (cl && !state.original.claude) state.original.claude = pick(cl, ['theme', 'statusLine'])
   if (state.current !== name) state.previous = state.current || ''
   state.current = name; write(stateFile, state); fs.writeFileSync(currentFile, t.base || name)
-  const notes = look.use(t, path.join(themes, name), state); write(stateFile, state); if (cl) dress(cl, t, name)
+  const notes = look.use(t, path.join(themes, name), state); editors.on(root, state); write(stateFile, state); if (cl) dress(cl, t, name)
   for (const n of notes) console.log('  ' + n)
 }
 
@@ -92,6 +94,7 @@ function claudeBack() {
 }
 function off() {
   if (!state.original) return false
+  editors.off(root, state)
   if (look) look.off(state.original)
   else for (const { file, s } of readTerminals()) {
     const o = state.original.terminals[file]; if (!o) continue
@@ -120,6 +123,13 @@ function save(name) {
   fs.mkdirSync(dir, { recursive: true })
   write(path.join(dir, 'theme.json'), { name, about: 'your own, based on ' + (from.base || from.name), base: from.base || from.name, background: picture,
     terminal: { defaults, theme: Object.keys(theme).length ? theme : from.terminal.theme, scheme: Object.keys(scheme).length ? scheme : from.terminal.scheme }, claude: from.claude })
+}
+
+// VS Code on Mac and Linux: the open tab changes at once, its prompt does too. On Windows a new tab brings both.
+function tabColours() {
+  if (!look || env.TERM_PROGRAM !== 'vscode' || !process.stdout.isTTY) return
+  const t = state.current && names().includes(state.current) && load(state.current), f = t && path.join(themes, t.base || t.name, 'small.txt')
+  process.stdout.write(f && fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n')[1] : '\x1b]104\x1b\\\x1b]110\x1b\\\x1b]111\x1b\\\x1b]112\x1b\\')
 }
 
 // Gets the newest version from npm and installs it over this one. Your theme and the ones you saved stay.
@@ -179,6 +189,7 @@ function main([cmd = 'help', name]) {
     save(name); return console.log(`  Saved. Switch to it any time with: theme use ${name}`)
   }
   if (cmd === 'update') return update(process.argv.slice(3))
+  if (cmd === 'vscode') { if (state.current) { editors.on(root, state); write(stateFile, state) } return }      // for an update that keeps the theme
   if (cmd === 'sync' && system === 'darwin') return state.current && look.use(load(state.current), path.join(themes, state.current), state).forEach(n => console.log('  ' + n)), state.current && write(stateFile, state)
   if (cmd === 'claude') {
     if (!['on', 'off'].includes(name)) die('Use: theme claude on, or: theme claude off')
@@ -190,3 +201,4 @@ function main([cmd = 'help', name]) {
   console.log(HELP)
 }
 main(process.argv.slice(2))
+if (['use', 'random', 'back', 'off'].includes(process.argv[2])) tabColours()
