@@ -1,14 +1,15 @@
-# The prompt of the current theme, for zsh on the Mac. Your ~/.zshrc loads this at its end.
+# The prompt of the current theme, for zsh. For bash see linux/load.bash. Your ~/.zshrc loads this at its end.
 # Rows with path, git and readings come from mac/draw.js, which runs once per tab and keeps them fresh.
-[[ -o interactive && -t 1 && $TERM != dumb ]] || return 0
+[[ -o interactive && -t 1 && $TERM != dumb && $TERM != linux ]] || return 0
 typeset -g _tt_root=${${(%):-%x}:A:h:h} _tt_node=${commands[node]:-$(<${${(%):-%x}:A:h:h}/node.txt)}
 [[ -x $_tt_node ]] || { print -r -- "  Terminal Themes needs Node.js, which was not found. Get it from https://nodejs.org"; return 0 }
 zmodload zsh/datetime zsh/zle || return 0
 autoload -Uz add-zsh-hook add-zle-hook-widget
 typeset -g _tt_own=$PROMPT _tt_own_right=$RPROMPT _tt_text= _tt_line= _tt_ink= _tt_time _tt_in= _tt_out= _tt_us=$'\x1f' _tt_end=$'\x04'
 typeset -gi _tt_id=0 _tt_tries=0 _tt_up=0 _tt_on=0; typeset -gF _tt_began=0
+[[ $OSTYPE == darwin* || ${LC_ALL:-${LC_CTYPE:-$LANG}} == *[Uu][Tt][Ff]* ]] || { LC_CTYPE=C.UTF-8 } 2>/dev/null      # without a language setting zsh would miscount the signs
 export VIRTUAL_ENV_DISABLE_PROMPT=1      # the prompt shows its name itself
-(( ${+CLICOLOR} )) || export CLICOLOR=1      # colours in ls
+[[ $OSTYPE != darwin* ]] || (( ${+CLICOLOR} )) || export CLICOLOR=1      # colours in ls
 
 theme() {
   if [[ $1 == uninstall ]]; then
@@ -25,7 +26,8 @@ _tt_start() {
   setopt local_options no_monitor no_notify no_bg_nice
   _tt_stop
   # On its own, no longer a child of this shell, so Ctrl+C doesn't reach it and closing a window doesn't ask about it. It ends with this shell.
-  coproc /usr/bin/perl -MPOSIX=setsid -e 'fork and exit; setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null; disown 2>/dev/null
+  if [[ $OSTYPE == darwin* ]]; then coproc /usr/bin/perl -MPOSIX=setsid -e 'fork and exit; setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null
+  else coproc { ( ${commands[setsid]} "$_tt_node" "$_tt_root/mac/draw.js" serve $$ <&0 2>/dev/null & ) }; fi; disown 2>/dev/null
   exec {_tt_in}<&p {_tt_out}>&p
   coproc :; disown 2>/dev/null      # lets go of the pipes, so your own coproc still works
   zle -F $_tt_in _tt_fresh
@@ -49,6 +51,7 @@ _tt_precmd() {
       [[ -n $f[2] ]] || break 2
       if [[ -n $f[5] && -z $TERMINAL_THEMES_HELLO ]]; then print -rn -- "$f[5]"; fi; export TERMINAL_THEMES_HELLO=1
       (( _tt_up )) && print -n '\e[1A'; _tt_up=0
+      [[ $OSTYPE == darwin* ]] || print -rn -- $'\e]0;'"${PWD//[[:cntrl:]]/?}"$'\a'      # the title of the tab
       _tt_show "$f[2]"; _tt_line=$f[3] _tt_ink=$f[4] _tt_on=1; return 0
     done
     _tt_stop
@@ -74,7 +77,7 @@ _tt_finish() {
 zle -N _tt_finish
 add-zle-hook-widget line-finish _tt_finish; add-zsh-hook precmd _tt_precmd; add-zsh-hook preexec _tt_preexec
 (( ${+functions[TRAPWINCH]} )) || TRAPWINCH() { [[ -n $_tt_out && $_tt_on == 1 ]] && print -rnu $_tt_out -- "size$_tt_us$COLUMNS$_tt_end" 2>/dev/null; return 0 }
-(( ${+functions[command_not_found_handler]} )) || command_not_found_handler() { print -ru2 -- $'  \e[41;97m command not found \e[0m\n   '"'$1' is not a command, script or program on this Mac."; return 127 }
+(( ${+functions[command_not_found_handler]} )) || command_not_found_handler() { print -ru2 -- $'  \e[41;97m command not found \e[0m\n   '"'$1' is not a command, script or program on this computer."; return 127 }
 
 [[ -s $_tt_root/current.txt ]] && {
   # Terminal: a theme chosen in another app is taken over by the next tab here

@@ -21,7 +21,7 @@ def card(g,n):
       f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
 chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
 COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
- ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme (Windows)'),('theme claude off','Leave Claude Code alone'),('theme uninstall','Remove everything'),('npx terminal-themes@latest','Update')])
+ ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme (Windows)'),('theme claude off','Leave Claude Code alone'),('theme update','Get the newest version'),('theme uninstall','Remove everything')])
 cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
 FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
  ('Running scripts is disabled on this system','<p>Install with this line, which works around it:</p>'+cmd(SCRIPT)),
@@ -32,15 +32,18 @@ FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
  ('I see small boxes instead of symbols','<p>Update Windows Terminal. The font it needs, Cascadia Mono, comes with it.</p>'),
  ('Mac: &ldquo;theme&rdquo; is not found','<p>Open a new tab. The prompt needs zsh, the shell Macs start with. If you changed yours, switch back and open a new tab:</p>'+cmd('chsh -s /bin/zsh')),
  ('Mac: Ghostty kept its old colours','<p>Press Cmd+Shift+, so it reads its settings again.</p>'),
+ ('Linux: there is no background picture','<p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p>'),
+ ('Linux: &ldquo;theme&rdquo; is not found','<p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p>'),
  ('Claude Code did not change','<p>Close it and start it again.</p>'),
+ ('How do I update?','<p>Run <b>theme update</b>. It came with version 1.2.0, so if you have an older one, run this once. Your theme stays. Please do: older versions could run a program hidden in a folder&rsquo;s git settings when you opened that folder.</p>'+cmd('npx terminal-themes@latest')),
  ('I want everything back as it was','<p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p>'+cmd('theme off'))])
 page=f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terminal Themes</title>
-<meta name="description" content="{N} illustrated themes for Windows Terminal, the Mac terminals and Claude Code. Switch with one command.">
-<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="{N} illustrated themes for Windows Terminal, the Mac terminals and Claude Code."><meta property="og:image" content="{SITE}screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="{N} illustrated themes for the terminals of Windows, Mac and Linux, and for Claude Code. Switch with one command.">
+<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="{N} illustrated themes for the terminals of Windows, Mac and Linux, and for Claude Code."><meta property="og:image" content="{SITE}screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{{color-scheme:dark;--line:#2b2b30;--quiet:#a4a4ad;--mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace}}
 *{{box-sizing:border-box}}
@@ -76,9 +79,9 @@ footer{{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color
 <body>
 <header>
 <h1>Terminal Themes</h1>
-<p>{N} illustrated themes for the terminal on Windows and Mac. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
+<p>{N} illustrated themes for the terminal on Windows, Mac and Linux. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <ol class="steps">
-<li><h2>Install</h2><button class="cmd" data-c="{e(INSTALL)}"><span>{e(INSTALL)}</span></button><p>The same on Windows and Mac. You need <a href="https://nodejs.org">Node.js</a> 18 or newer. On Windows, run it in PowerShell with Windows Terminal. On a Mac, use Terminal, iTerm2 or Ghostty.</p><p>{'If PowerShell blocks it, use this instead:' if NPM_READY else 'npm is still checking this new package. Until it works, use this:'}</p><button class="cmd small" data-c="{e(SCRIPT)}"><span>{e(SCRIPT)}</span></button></li>
+<li><h2>Install</h2><button class="cmd" data-c="{e(INSTALL)}"><span>{e(INSTALL)}</span></button><p>The same on Windows, Mac and Linux. You need <a href="https://nodejs.org">Node.js</a> 18 or newer. On Windows, run it in PowerShell with Windows Terminal. On a Mac, use Terminal, iTerm2 or Ghostty. On Linux, Ghostty, kitty, Konsole and Xfce Terminal also show the pictures.</p><p>{'If PowerShell blocks it, use this instead:' if NPM_READY else 'npm is still checking this new package. Until it works, use this:'}</p><button class="cmd small" data-c="{e(SCRIPT)}"><span>{e(SCRIPT)}</span></button></li>
 <li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
 <li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
 </ol>

@@ -1,6 +1,6 @@
 # Fixes
 
-For a Mac, see [the end of this page](#on-a-mac).
+See also [on a Mac](#on-a-mac) and [on Linux](#on-linux).
 
 **`npx` cannot be loaded because running scripts is disabled**
 Use this line instead. It installs the same thing:
@@ -34,6 +34,9 @@ Update Windows Terminal. It comes with the font the themes use, Cascadia Mono.
 **Claude Code did not change**
 Restart it. It needs `node` to draw the status line.
 
+**`theme update` says "Unknown command"**
+You have a version before 1.2.0. Run `npx terminal-themes@latest` once, then `theme update` works.
+
 **I want everything back as it was**
 `theme off` brings your look back. `theme uninstall` removes the rest.
 
@@ -53,3 +56,23 @@ Quit it and open it again. This is only needed after the first theme.
 
 **macOS asks whether one app may control Terminal**
 Say yes, or run `theme use` inside Terminal itself. Terminal takes its colours only this way.
+
+## On Linux
+
+**`theme` is not found**
+Open a new tab. The prompt needs bash 5 or newer, or zsh. See which one you use with `echo $0`, and its version with `bash --version`.
+
+**There is no background picture**
+GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty (1.2 or newer), kitty, Konsole and Xfce Terminal can.
+
+**The colours did not change**
+Open a new window. In Ghostty press Ctrl+Shift+, and in kitty Ctrl+Shift+F5. Alacritty uses the colours in your own `alacritty.toml` first, so remove them there.
+
+**The readings do not move while I type**
+In bash they are fresh after every command. In zsh they also update while you type.
+
+**I use Linux inside Windows (WSL)**
+Run `npx terminal-themes` in both. Windows gives the colours and pictures, Linux the prompt.
+
+**The prompt comes from Starship or Oh My Bash**
+Only one prompt can be active, and the one that loads last wins. Move the `terminal-themes` block to the end of `~/.bashrc`.

@@ -47,3 +47,17 @@ Everything is in `~/.terminal-themes`, and one marked block at the end of `~/.zs
 | Claude Code | `theme` and `statusLine`, as on Windows. |
 
 `mac/draw.js` draws the prompt, one small Node process per tab that ends with the tab. Each design comes from the same source as on Windows: `source/mac.py` translates `<name>.cs` into `layout.js`, and `source/same.ps1` checks that both draw exactly the same.
+
+## On Linux
+
+Everything is in `~/.terminal-themes`. One marked block at the end of `~/.bashrc` loads it, and one in `~/.zshrc` when you use zsh. Your font stays.
+
+| Where | What a switch changes |
+| --- | --- |
+| GNOME Terminal, Ptyxis | Adds a profile called "Terminal Themes" and makes it the default. Your profiles stay. |
+| Konsole | Adds a colour scheme and a copy of your profile that uses it, and makes that the default. |
+| Xfce Terminal | Changes its colour and picture settings. It has no profiles, so yours are remembered one by one. |
+| kitty, Ghostty, Alacritty | Adds one marked block to your config that loads our file. |
+| Claude Code | `theme` and `statusLine`, as on Windows. |
+
+The prompt is drawn by the same `mac/draw.js` as on a Mac. `linux/load.bash` connects it to bash, `linux/look.js` colours the terminals.

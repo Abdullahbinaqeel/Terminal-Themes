@@ -1,7 +1,7 @@
 # Installs the themes on real Macs, uses them in zsh, Terminal, iTerm2 and Ghostty, and keeps pictures of the result.
 name: Mac
 on:
-  push: { branches: [mac] }
+  push: { branches: [mac, linux] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

@@ -55,7 +55,7 @@ public static class Monolith
                 string head = Path.Combine(g, "HEAD");
                 if (!File.Exists(head)) continue;
                 string h = File.ReadAllText(head).Trim();
-                return h.StartsWith("ref: refs/heads/") ? h.Substring(16) : h.Substring(0, Math.Min(7, h.Length));
+                return Regex.Replace(h.StartsWith("ref: refs/heads/") ? h.Substring(16) : h.Substring(0, Math.Min(7, h.Length)), @"[\x00-\x1f\x7f-\x9f]", "?");
             }
         }
         catch { }
@@ -177,14 +177,39 @@ public static class Monolith
     static int Lines(int len, int width) { return Math.Max(1, (len + width - 1) / width); }
     public static int RowsAbove(int width) { lock (gate) return lens.Sum(x => Lines(x, width)); }
 
+    // git by its full path: Windows would otherwise start a git.exe that lies in the folder itself
+    static readonly string gitExe = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').Select(p => p.Trim().Trim('"')).Where(p => Regex.IsMatch(p, @"^([A-Za-z]:[\\/]|\\\\)")).Select(p => p.TrimEnd('\\', '/') + "\\git.exe").FirstOrDefault(File.Exists);
+    // The settings inside a folder can name programs that "git status" would run. Such a folder gets no count of changes, so opening it never runs anything.
+    static bool GitSafe(string d)
+    {
+        bool found = false;
+        try
+        {   // every level up to the top, because git skips a .git that is not complete
+            for (; !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d))
+            {
+                string g = Path.Combine(d, ".git");
+                if (File.Exists(g)) g = Path.GetFullPath(Path.Combine(d, Regex.Replace(File.ReadAllText(g).Trim(), @"^gitdir:\s*", "")));
+                if (Directory.Exists(g))
+                {
+                    string common = Path.Combine(g, "commondir"), main = File.Exists(common) ? Path.GetFullPath(Path.Combine(g, File.ReadAllText(common).Trim())) : g;
+                    if (new[] { Path.Combine(main, "config"), Path.Combine(g, "config.worktree") }.Any(f => File.Exists(f) && Regex.IsMatch(File.ReadAllText(f), @"\[\s*(filter|include)", RegexOptions.IgnoreCase))) return false;
+                    found = true;
+                }
+                if (File.Exists(Path.Combine(d, "HEAD")) && Directory.Exists(Path.Combine(d, "objects"))) return false;
+            }
+        }
+        catch { return false; }
+        return found;
+    }
     // Git runs in the background; its answer is drawn when it arrives
     static void StartGit(string d)
     {
         try { if (git != null && !git.HasExited) git.Kill(); } catch { }   // our own older check, now outdated
+        if (gitExe == null || !GitSafe(d)) return;
         try
         {
-            var i = new ProcessStartInfo("git.exe", "--no-optional-locks status --porcelain -b") { WorkingDirectory = d, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            var p = Process.Start(i); git = p; p.ErrorDataReceived += delegate { }; p.BeginErrorReadLine();
+            var i = new ProcessStartInfo(gitExe, "-c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks status --porcelain -b --ignore-submodules=dirty") { WorkingDirectory = d, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            i.EnvironmentVariables["GIT_NO_LAZY_FETCH"] = "1"; var p = Process.Start(i); git = p; p.ErrorDataReceived += delegate { }; p.BeginErrorReadLine();
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try

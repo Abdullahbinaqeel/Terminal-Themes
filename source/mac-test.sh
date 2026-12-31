@@ -8,7 +8,7 @@ sudo chsh -s /bin/zsh "$USER"; export SHELL=/bin/zsh
 [ "$PART" = terminal ] || { brew install --cask iterm2 ghostty > "$out/brew.txt" 2>&1; echo "brew $?"; sudo xattr -dr com.apple.quarantine /Applications/iTerm.app /Applications/Ghostty.app; }
 npm pack --silent; tgz=$PWD/$(ls terminal-themes-*.tgz)
 (cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
-ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
+ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/Themes.html; (cd / && TERMINAL_THEMES_PACKAGE=$tgz node $HOME/.terminal-themes/theme.js update); ok "theme update" "[ -f $HOME/.terminal-themes/Themes.html ] && grep -q koi $HOME/.terminal-themes/current.txt && [ \$(grep -c 'terminal-themes >>>' ~/.zshrc) = 1 ]"; ok "attacks run nothing" "node source/attacks.js"; ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
 echo '{"workspace":{"current_dir":"'$PWD'"}}' | COLUMNS=120 node ~/.terminal-themes/themes/koi/statusline.js | tee "$out/claude-bar.txt"; echo; ok "claude bar" "grep -q disk '$out/claude-bar.txt'"
 
 # a tab in zsh: greeting, git, failed command, a slow one, switching, no helper left behind
@@ -18,7 +18,7 @@ spawn zsh -il; log_file -noappend $env(OUT)/tab.txt; sleep 4
 foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "echo done"} { send "$c\r"; sleep 3.5 }
 send "exit\r"; expect eof
 X
-OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|[0-9a-f]\{7\}" "changed" "failed" "3\.[0-9]s" "command not found" "Switched to" "memory" "disk"; do ok "tab shows $w" "grep -q '$w' '$out/tab.txt'"; done
+OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|linux\|[0-9a-f]\{7\}" "changed" "failed" "3\.[0-9]s" "command not found" "Switched to" "memory" "disk"; do ok "tab shows $w" "grep -q '$w' '$out/tab.txt'"; done
 ok "no errors" "! grep -qE 'load.zsh:|_tt_[a-z]+:|Error' '$out/tab.txt'"; sleep 3; ok "no helper left" "! pgrep -f 'draw.js serve'"
 
 shot() { screencapture -x "$out/$1.png"; }

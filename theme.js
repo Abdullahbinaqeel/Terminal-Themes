@@ -1,9 +1,9 @@
 // The theme switcher. It changes the look only: colours, font and background of Windows Terminal (on a Mac of
-// Terminal, iTerm2 and Ghostty, see mac/look.js), the PowerShell or zsh prompt, and Claude Code's colours and status line when Claude Code is installed.
+// Terminal, iTerm2 and Ghostty, see mac/look.js, on Linux of seven terminals, see linux/look.js), the PowerShell, zsh or bash prompt, and Claude Code's colours and status line when Claude Code is installed.
 // Your own look is remembered at the first switch, and "theme off" puts it back.
 const fs = require('fs'), path = require('path'), os = require('os')
 const root = __dirname, themes = path.join(root, 'themes'), stateFile = path.join(root, 'state.json'), currentFile = path.join(root, 'current.txt')
-const env = process.env, look = (env.TERMINAL_THEMES_OS || process.platform) === 'darwin' && require('./mac/look.js'), local = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'), OURS = 'Terminal Themes', MARK = 'terminal-themes-'
+const env = process.env, system = env.TERMINAL_THEMES_OS || process.platform, look = system !== 'win32' && require(system === 'darwin' ? './mac/look.js' : './linux/look.js'), local = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'), OURS = 'Terminal Themes', MARK = 'terminal-themes-'
 // Windows Terminal from the Store, its Preview, and the unpackaged one
 const terminals = (env.TERMINAL_THEMES_WT ? [env.TERMINAL_THEMES_WT] : [
   path.join(local, 'Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json'),
@@ -50,7 +50,7 @@ function backup(files) {
 const clearClaudeThemes = keep => { const d = path.join(claudeDir, 'themes'); if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.startsWith(MARK) && f !== keep) fs.unlinkSync(path.join(d, f)) }
 
 function use(name) {
-  if (look) return useMac(name)
+  if (look) return useOther(name)
   const t = load(name), dir = path.join(themes, name), wts = readTerminals(), cl = claudeOn() ? readClaude() : null      // everything is read before anything is written
   if (!wts.length) die('Windows Terminal was not found. Open it once so it creates its settings, then try again.')
   if (!state.original) { state.original = { terminals: {} }; backup([...wts.map(w => w.file), claudeFile]) }
@@ -75,7 +75,7 @@ function dress(cl, t, name) {
   cl.theme = 'custom:' + MARK + name; cl.statusLine = { type: 'command', command: `node "${bar}"`, padding: 0, refreshInterval: 30 }
   write(claudeFile, cl); clearClaudeThemes(file)
 }
-function useMac(name) {
+function useOther(name) {
   const t = load(name), cl = claudeOn() ? readClaude() : null
   if (!state.original) { state.original = { terminals: {} }; backup([claudeFile]) }
   if (cl && !state.original.claude) state.original.claude = pick(cl, ['theme', 'statusLine'])
@@ -122,6 +122,20 @@ function save(name) {
     terminal: { defaults, theme: Object.keys(theme).length ? theme : from.terminal.theme, scheme: Object.keys(scheme).length ? scheme : from.terminal.scheme }, claude: from.claude })
 }
 
+// Gets the newest version from npm and installs it over this one. Your theme and the ones you saved stay.
+// npx is started by its full path and from our own folder, so nothing in the folder you are in has a say in it.
+function update(more) {
+  const { spawnSync } = require('child_process'), win = process.platform === 'win32'
+  const npx = (env.PATH || '').split(path.delimiter).map(p => p.replace(/"/g, '')).concat(path.dirname(process.execPath)).filter(p => path.isAbsolute(p))
+    .map(p => win ? path.join(p, 'node_modules/npm/bin/npx-cli.js') : path.join(p, 'npx')).find(f => fs.existsSync(f))
+  if (!npx) die('npx was not found. It comes with Node.js from https://nodejs.org')
+  console.log('  Getting the newest version...')
+  const args = ['--yes', '--prefer-online', '--package', env.TERMINAL_THEMES_PACKAGE || 'terminal-themes@latest', 'terminal-themes', ...more]
+  if (win && root !== path.join(os.homedir(), '.terminal-themes') && !more.some(a => /^-root$/i.test(a))) args.push('-Root', root)
+  const r = spawnSync(win ? process.execPath : npx, win ? [npx, ...args] : args, { stdio: 'inherit', cwd: root, env: { ...env, TERMINAL_THEMES_HOME: root } })
+  if (r.status !== 0) die('It could not be updated. Check your internet connection and try again. Your themes still work.')
+}
+
 const TAB = look ? '' : 'Open a new tab to see all of it.'
 const HELP = `
   theme list            every theme
@@ -131,6 +145,7 @@ const HELP = `
   theme back            the one you had before
   theme off             your own look again
 ${look ? '' : '  theme save <name>     keep your own changes as a new theme\n'}  theme claude on|off   also style Claude Code (on by default)
+  theme update          get the newest version
   theme uninstall       remove everything
 `
 function main([cmd = 'help', name]) {
@@ -144,7 +159,7 @@ function main([cmd = 'help', name]) {
   }
   if (cmd === 'gallery') {
     const page = path.join(root, 'Themes.html'); if (!fs.existsSync(page)) die('The gallery is missing: ' + page)
-    require('child_process').spawn(look ? 'open' : 'explorer.exe', [page], { detached: true, stdio: 'ignore' }).unref(); return console.log('  Opened in your browser.')
+    require('child_process').spawn(system === 'darwin' ? 'open' : look ? 'xdg-open' : path.join(env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [page], { detached: true, stdio: 'ignore' }).on('error', () => console.log('  Open it yourself: ' + page)).unref(); return console.log('  Opened in your browser.')
   }
   if (cmd === 'use') {
     if (!name) die('Which one? For example: theme use lily. See them with: theme list')
@@ -163,7 +178,8 @@ function main([cmd = 'help', name]) {
     if (names().includes(name)) die(`"${name}" already exists. Pick another name.`)
     save(name); return console.log(`  Saved. Switch to it any time with: theme use ${name}`)
   }
-  if (cmd === 'sync' && look) return state.current && look.use(load(state.current), path.join(themes, state.current), state).forEach(n => console.log('  ' + n)), state.current && write(stateFile, state)
+  if (cmd === 'update') return update(process.argv.slice(3))
+  if (cmd === 'sync' && system === 'darwin') return state.current && look.use(load(state.current), path.join(themes, state.current), state).forEach(n => console.log('  ' + n)), state.current && write(stateFile, state)
   if (cmd === 'claude') {
     if (!['on', 'off'].includes(name)) die('Use: theme claude on, or: theme claude off')
     if (name === 'off') claudeBack()

@@ -1,6 +1,8 @@
 # Terminal Themes
 
-40 illustrated themes for your terminal on **Windows** and **Mac**, switched with one command. If you use **Claude Code**, it gets the same look.
+40 illustrated themes for your terminal on **Windows**, **Mac** and **Linux**, switched with one command. If you use **Claude Code**, it gets the same look.
+
+> **Installed before version 1.2.0? Please update:** `npx terminal-themes@latest`. Older versions could run a program hidden in a folder's git settings when you opened that folder.
 
 **See them all: [abdullahbinaqeel.github.io/Terminal-Themes](https://abdullahbinaqeel.github.io/Terminal-Themes/)**
 
@@ -65,6 +67,23 @@ npx terminal-themes
 
 Open a new tab and set a theme with `theme use lily`. iTerm2 and Ghostty look best. Terminal shows the exact colours from macOS 26 on, and close ones before that.
 
+## Install on Linux
+
+Works in **bash** (5 or newer) and **zsh**. You need [Node.js](https://nodejs.org) 18 or newer.
+
+```sh
+npx terminal-themes
+```
+
+Open a new tab and set a theme with `theme use lily`.
+
+| Terminal | Colours and prompt | Background picture |
+| --- | --- | --- |
+| Ghostty, kitty, Konsole, Xfce Terminal | yes | yes |
+| GNOME Terminal, Ptyxis, Alacritty | yes | they cannot show one |
+
+In any other terminal you still get the prompt.
+
 ## Commands
 
 | Command | What it does |
@@ -77,16 +96,17 @@ Open a new tab and set a theme with `theme use lily`. iTerm2 and Ghostty look be
 | `theme off` | Brings your own look back |
 | `theme save my-lily` | Keeps your own changes as a new theme (Windows) |
 | `theme claude off` | Leaves Claude Code alone (`on` to undo) |
+| `theme update` | Gets the newest version |
 | `theme uninstall` | Removes everything |
 
-To update, run `npx terminal-themes@latest`. Themes you saved are kept.
+`theme update` came with version 1.2.0. If you have an older one, run `npx terminal-themes@latest` once. Your theme and the ones you saved are kept.
 
 ## Is it safe?
 
 - It changes only the look. Your other Windows Terminal, PowerShell and Claude Code settings stay.
 - Your original look is remembered, and your settings files are copied to `~\.terminal-themes\backup` first.
 - Your PowerShell profile gets one marked block of three lines. `theme uninstall` takes it out.
-- Nothing is sent anywhere.
+- Nothing is sent anywhere. Only `theme update` goes online, to get the new version from npm.
 
 More in [how it works](docs/how-it-works.md). Something looks wrong? See [fixes](docs/fixes.md). Want your own? See [make a theme](docs/make-a-theme.md).
 
