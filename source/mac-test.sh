@@ -4,7 +4,8 @@
 out=$PWD/out; mkdir -p "$out"; bad=0; ok() { if eval "$2"; then echo "ok   $1"; else echo "BAD  $1"; bad=$((bad+1)); fi; }
 sw_vers; node -v; zsh --version; export TERMINAL_THEMES_DEBUG=1
 printf 'export MINE=1\n' > ~/.zshrc; mkdir -p ~/.claude; echo '{"theme":"dark"}' > ~/.claude/settings.json
-(brew install --cask iterm2 ghostty > "$out/brew.txt" 2>&1; echo "brew $?")
+sudo chsh -s /bin/zsh "$USER"; export SHELL=/bin/zsh
+[ "$PART" = terminal ] || { brew install --cask iterm2 ghostty > "$out/brew.txt" 2>&1; echo "brew $?"; sudo xattr -dr com.apple.quarantine /Applications/iTerm.app /Applications/Ghostty.app; }
 npm pack --silent; tgz=$PWD/$(ls terminal-themes-*.tgz)
 (cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx install" "[ -f ~/.terminal-themes/theme.js ] && grep -q load.zsh ~/.zshrc && grep -q MINE ~/.zshrc"
 ok "claude" "grep -q terminal-themes-koi ~/.claude/settings.json"
@@ -29,6 +30,7 @@ export MINE=1
 autoload -Uz add-zle-hook-widget; _q() { [[ -s /tmp/queue ]] || return 0; BUFFER=$(head -1 /tmp/queue); sed -i '' 1d /tmp/queue; zle accept-line }; zle -N _q; add-zle-hook-widget line-init _q
 X
 { cat /tmp/rc; sed 1d ~/.zshrc; } > /tmp/rc2; cp /tmp/rc2 ~/.zshrc; queue() { printf '%s\n' "git status --short | head -3" "sleep 2" "false" > /tmp/queue; }
+if [ "$PART" != apps ]; then
 cat > /tmp/inside.command <<X
 #!/bin/bash
 export TERMINAL_THEMES_DEBUG=1; N='$(command -v node)'; T=\$HOME/.terminal-themes; exec > '$out/inside.txt' 2>&1; echo "\$TERM_PROGRAM \$TERM_PROGRAM_VERSION colours: \$COLORTERM"
@@ -45,10 +47,12 @@ for t in koi lily orbit mochi printout kapow-black off; do await /tmp/ready-$t |
 await /tmp/inside-done 20; cat "$out/inside.txt"
 for t in koi lily orbit mochi printout kapow-black; do ok "Terminal takes $t" "grep -q '^Terminal Themes $t, ' '$out/inside.txt'"; done
 ok "off: Terminal" "tail -1 '$out/inside.txt' | grep -vq 'Terminal Themes'"; ok "off: Claude" "grep -q '\"dark\"' ~/.claude/settings.json"
-pkill -x Terminal; sleep 2
+fi
+if [ "$PART" != terminal ]; then
 # iTerm2 and Ghostty
 node ~/.terminal-themes/theme.js use koi; defaults write com.googlecode.iterm2 SUEnableAutomaticChecks -bool false; defaults write com.googlecode.iterm2 NoSyncTipsDisabled -bool true
-for a in iTerm Ghostty; do for t in koi mochi; do node ~/.terminal-themes/theme.js use $t; queue; open -a $a "$PWD"; sleep 13; shot "$a-$t"; pkill -x $a; pkill -x iTerm2; pkill -ix ghostty; sleep 2; done; done
+for a in iTerm Ghostty; do for t in koi mochi; do node ~/.terminal-themes/theme.js use $t; queue; (open -a $a "$PWD" &) ; sleep 13; shot "$a-$t"; pkill -x $a; pkill -x iTerm2; pkill -ix ghostty; sleep 2; done; done
 /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config; ok "Ghostty config" "[ $? = 0 ]"
+fi
 node ~/.terminal-themes/mac/install.js uninstall; ok "uninstall" "[ ! -e ~/.terminal-themes ] && cmp -s ~/.zshrc /tmp/rc"
 echo "$bad problems"; [ $bad = 0 ]
