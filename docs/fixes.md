@@ -34,6 +34,9 @@ Update Windows Terminal. It comes with the font the themes use, Cascadia Mono.
 **Claude Code did not change**
 Restart it. It needs `node` to draw the status line.
 
+**`theme update` says "Unknown command"**
+You have a version before 1.2.0. Run `npx terminal-themes@latest` once, then `theme update` works.
+
 **I want everything back as it was**
 `theme off` brings your look back. `theme uninstall` removes the rest.
 

@@ -122,6 +122,20 @@ function save(name) {
     terminal: { defaults, theme: Object.keys(theme).length ? theme : from.terminal.theme, scheme: Object.keys(scheme).length ? scheme : from.terminal.scheme }, claude: from.claude })
 }
 
+// Gets the newest version from npm and installs it over this one. Your theme and the ones you saved stay.
+// npx is started by its full path and from our own folder, so nothing in the folder you are in has a say in it.
+function update(more) {
+  const { spawnSync } = require('child_process'), win = process.platform === 'win32'
+  const npx = (env.PATH || '').split(path.delimiter).map(p => p.replace(/"/g, '')).concat(path.dirname(process.execPath)).filter(p => path.isAbsolute(p))
+    .map(p => win ? path.join(p, 'node_modules/npm/bin/npx-cli.js') : path.join(p, 'npx')).find(f => fs.existsSync(f))
+  if (!npx) die('npx was not found. It comes with Node.js from https://nodejs.org')
+  console.log('  Getting the newest version...')
+  const args = ['--yes', '--prefer-online', '--package', env.TERMINAL_THEMES_PACKAGE || 'terminal-themes@latest', 'terminal-themes', ...more]
+  if (win && root !== path.join(os.homedir(), '.terminal-themes') && !more.some(a => /^-root$/i.test(a))) args.push('-Root', root)
+  const r = spawnSync(win ? process.execPath : npx, win ? [npx, ...args] : args, { stdio: 'inherit', cwd: root, env: { ...env, TERMINAL_THEMES_HOME: root } })
+  if (r.status !== 0) die('It could not be updated. Check your internet connection and try again. Your themes still work.')
+}
+
 const TAB = look ? '' : 'Open a new tab to see all of it.'
 const HELP = `
   theme list            every theme
@@ -131,6 +145,7 @@ const HELP = `
   theme back            the one you had before
   theme off             your own look again
 ${look ? '' : '  theme save <name>     keep your own changes as a new theme\n'}  theme claude on|off   also style Claude Code (on by default)
+  theme update          get the newest version
   theme uninstall       remove everything
 `
 function main([cmd = 'help', name]) {
@@ -163,6 +178,7 @@ function main([cmd = 'help', name]) {
     if (names().includes(name)) die(`"${name}" already exists. Pick another name.`)
     save(name); return console.log(`  Saved. Switch to it any time with: theme use ${name}`)
   }
+  if (cmd === 'update') return update(process.argv.slice(3))
   if (cmd === 'sync' && system === 'darwin') return state.current && look.use(load(state.current), path.join(themes, state.current), state).forEach(n => console.log('  ' + n)), state.current && write(stateFile, state)
   if (cmd === 'claude') {
     if (!['on', 'off'].includes(name)) die('Use: theme claude on, or: theme claude off')

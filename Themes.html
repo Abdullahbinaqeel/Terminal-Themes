@@ -101,8 +101,8 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <div><dt>theme off</dt><dd>Bring your own look back</dd></div>
 <div><dt>theme save &lt;name&gt;</dt><dd>Keep your own changes as a new theme (Windows)</dd></div>
 <div><dt>theme claude off</dt><dd>Leave Claude Code alone</dd></div>
+<div><dt>theme update</dt><dd>Get the newest version</dd></div>
 <div><dt>theme uninstall</dt><dd>Remove everything</dd></div>
-<div><dt>npx terminal-themes@latest</dt><dd>Update</dd></div>
 </dl></section>
 <section id="fixes"><h2>Fix a problem</h2>
 <details><summary>Running scripts is disabled on this system</summary><p>Install with this line, which works around it:</p><button class="cmd" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></details>
@@ -116,6 +116,7 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <details><summary>Linux: there is no background picture</summary><p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p></details>
 <details><summary>Linux: &ldquo;theme&rdquo; is not found</summary><p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p></details>
 <details><summary>Claude Code did not change</summary><p>Close it and start it again.</p></details>
+<details><summary>How do I update?</summary><p>Run <b>theme update</b>. It came with version 1.2.0, so if you have an older one, run this once. Your theme stays. Please do: older versions could run a program hidden in a folder&rsquo;s git settings when you opened that folder.</p><button class="cmd" data-c="npx terminal-themes@latest"><span>npx terminal-themes@latest</span></button></details>
 <details><summary>I want everything back as it was</summary><p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p><button class="cmd" data-c="theme off"><span>theme off</span></button></details>
 </section>
 </div>
