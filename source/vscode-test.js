@@ -28,18 +28,19 @@ function pixels(b) {      // a PNG as rows of colours
       const b = await ev("(() => { const e = document.querySelector('.part.panel'); if (!e) return; const r = e.getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y + 36, width: r.width, height: r.height - 36, scale: 1 }) })()")
       return b && Buffer.from((await cmd('Page.captureScreenshot', { format: 'png', clip: JSON.parse(b) })).data, 'base64')
     }
-    // the panel has the theme's background, and there is a picture at the top left
+    // the panel has the theme's background, a picture at the top left and one over the right side
     const look = (png, now) => {
       const back = /\]11;#(\w{6})/i.exec(small(now))[1].toLowerCase(), { m, all, at, w, h } = pixels(png); let n = 0, every = 0
       for (let y = 10; y < Math.min(h, 125); y++) for (let x = 45; x < Math.min(w, 170); x++) { every++; if (!near(at(x, y), back)) n++ }
-      return [Object.entries(m).filter(([c]) => near(c, back)).reduce((s, x) => s + x[1], 0) / all, n / every]
+      let right = 0, sum = 0; for (let y = 8; y < h - 30; y += 2) for (let x = Math.round(w * .84); x < w - 30; x += 2) { sum++; if (at(x, y) !== back) right++ }
+      return [Object.entries(m).filter(([c]) => near(c, back)).reduce((s, x) => s + x[1], 0) / all, n / every, right / sum]
     }
-    const until = async (now, picture) => { let png, a = [0, 0]; for (let i = 0; i < 25; i++) { png = await photo(); if (png && small(now)) { a = look(png, now); if (a[0] > .35 && (!picture || a[1] > .1)) { await wait(1500); png = await photo(); return [png, look(png, now), true] } } await wait(1000) } return [png, a, false] }
+    const until = async (now, picture) => { let png, a = [0, 0]; for (let i = 0; i < 25; i++) { png = await photo(); if (png && small(now)) { a = look(png, now); if (a[0] > .35 && (!picture || a[1] > .1 && a[2] > .1)) { await wait(1500); png = await photo(); return [png, look(png, now), true] } } await wait(1000) } return [png, a, false] }
     let [png, a, good] = name === 'off' ? [await wait(SLOW), 0, true] : await until(name, true)
     for (const c of typed.replace(/~n/g, '\n')) if (c === '\n') { await key('Enter', 13, '\r'); await wait(2500) } else await cmd('Input.insertText', { text: c })
-    if (last && last[1]) { const r = await until(last[1], false); png = r[0]; good = good && r[2]; a = r[1] } else if (typed || !png) { png = await photo(); if (typed.endsWith('clear~n')) good = look(png, name)[1] > .1 }
+    if (last && last[1]) { const r = await until(last[1], false); png = r[0]; good = good && r[2]; a = r[1] } else if (typed || !png) { png = await photo(); if (typed && small(name)) { a = look(png, name); good = good && a[2] > .1 && (!typed.endsWith('clear~n') || a[1] > .1) } }
     if (!good || !png) bad++; if (png) fs.writeFileSync(path.join(out, name + (last ? '-then' : '') + '.png'), png)
-    console.log(`${good && png ? 'ok  ' : 'BAD '} ${n}` + (a ? `: background ${Math.round(a[0] * 100)}%, picture ${Math.round(a[1] * 100)}%` : ''))
+    console.log(`${good && png ? 'ok  ' : 'BAD '} ${n}` + (a ? `: background ${Math.round(a[0] * 100)}%, picture ${Math.round(a[1] * 100)}%, right side ${Math.round(a[2] * 100)}%` : ''))
   }
   console.log(`VS Code: ${bad} problems`); process.exit(bad ? 1 : 0)
 })()

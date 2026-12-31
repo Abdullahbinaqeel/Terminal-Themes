@@ -66,6 +66,13 @@ The prompt is drawn by the same `mac/draw.js` as on a Mac. `linux/load.bash` con
 
 VS Code's terminal has no background picture, but it can show pictures in the text once `terminal.integrated.enableImages` is on. `vscode.js` adds that line to the settings of VS Code, Insiders, VSCodium, Cursor and Windsurf when they are there, and `theme off` removes it. If you set it yourself, your choice stays.
 
+The right side of the terminal gets the theme's picture with every prompt, as high as the panel and at most 60% as wide. There are two ways, because VS Code can only put a picture over the text, not behind it:
+
+- **Windows, VS Code 1.110 and newer:** the helper reads which places hold text and puts the picture (`full.png`, full colours) only on the free ones. It uses the kitty graphics protocol for that.
+- **Mac, Linux and older versions:** a shell can't read the screen. So `wide.png` is see-through, never stronger than half, and lies over the text, which stays readable. With a screen scaling like 125% you may see faint lines in it, because VS Code draws each row a little over the next.
+
+New text takes away the part it is written on until the next prompt. On Windows the live readings therefore write only the signs that changed.
+
 `themes/<name>/small.png` is a part of the theme's own picture. `small.txt` says how many columns it takes, how many rows a tab needs for it, and the theme's colours. The prompt prints both once in a new tab, when `TERM_PROGRAM` is `vscode`. The colours only count for that tab.
 
 After a change to a theme's picture, run `python source/small.py`.

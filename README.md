@@ -14,7 +14,7 @@ Each theme changes:
 - **The prompt:** full path, git branch and changes, how long a command took
 - **Live readings:** time, cpu, memory, disk space and battery, always in view
 - **File lists and errors:** easier to read (Windows)
-- **VS Code:** a small part of the picture in its terminal, in the theme's colours
+- **VS Code:** the theme's picture over the right side of its terminal, in the theme's colours
 - **Claude Code:** matching colours and status line
 
 Nothing glows, blinks or moves.
@@ -23,7 +23,7 @@ Nothing glows, blinks or moves.
 
 [![Six themes in the terminal of VS Code](screenshots/vscode.jpg)](screenshots/vscode.jpg)
 
-VS Code's terminal can't have a background picture. So each new tab greets you with a small part of it, in the theme's colours. It comes back after `clear`. This works on Windows, Mac and Linux.
+The theme's picture fills the right side of VS Code's terminal, in the theme's colours, and text stays readable on top of it. Each new tab also greets you with a small part of it on the left. This works on Windows, Mac and Linux.
 
 For this, the switcher turns on one VS Code setting, `terminal.integrated.enableImages`. `theme off` takes it out again.
 

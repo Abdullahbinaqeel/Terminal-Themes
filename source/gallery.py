@@ -35,7 +35,7 @@ FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
  ('Linux: there is no background picture','<p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p>'),
  ('Linux: &ldquo;theme&rdquo; is not found','<p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p>'),
  ('Claude Code did not change','<p>Close it and start it again.</p>'),
- ('VS Code: how do I get the theme there?','<p>Open a new terminal in VS Code. It shows a small part of the theme&rsquo;s picture, in the theme&rsquo;s colours. This came with version 1.3.0, so run <b>theme update</b> if you don&rsquo;t see it. In a very low or narrow panel only the greeting shows.</p>'),
+ ('VS Code: how do I get the theme there?','<p>Open a new terminal in VS Code. The theme&rsquo;s picture fills its right side, in the theme&rsquo;s colours. This came with version 1.3.0, so run <b>theme update</b> if you don&rsquo;t see it. A very low or narrow panel shows no picture.</p>'),
  ('How do I update?','<p>Run <b>theme update</b>. It came with version 1.2.0, so if you have an older one, run this once. Your theme stays. Please do: older versions could run a program hidden in a folder&rsquo;s git settings when you opened that folder.</p>'+cmd('npx terminal-themes@latest')),
  ('I want everything back as it was','<p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p>'+cmd('theme off'))])
 page=f'''<!DOCTYPE html>

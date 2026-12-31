@@ -197,17 +197,27 @@ function hello(design) {
   return design.hello(partOfDay(new Date().getHours()), who)
 }
 
-// VS Code has no background picture, so a part of the theme's picture is shown next to the greeting, in the theme's colours
-function greeting(design, name, q) {
+// VS Code has no background picture, so a part of the theme's picture is shown next to the greeting, in the theme's colours.
+// bash reads very slowly from here, so it gets "theme \x03 text \x03 text" and puts the picture in itself
+function greeting(design, name, q, bash) {
   const text = '\n' + suit(hello(design)) + '\n'; if (app !== 'vscode') return text
   try {
     const dir = path.join(root, 'themes', path.basename(name)), [size, colours] = fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n'), [cols, need] = size.split(' ').map(Number)
-    const high = q.rows >= need ? 7 : 6, wide = Math.ceil(cols * high / 7), side = text.replace(/^\n+|\n+$/g, '').split('\n'), long = Math.max(...side.map(t => widthOf(t.replace(/\x1b\[[\d;]*m/g, ''))))
+    const high = Math.min(7, Math.max(5, 7 - need + q.rows)), wide = Math.ceil(cols * high / 7), side = text.replace(/^\n+|\n+$/g, '').split('\n'), long = Math.max(...side.map(t => widthOf(t.replace(/\x1b\[[\d;]*m/g, ''))))
     if (!fs.existsSync(path.join(root, 'vscode.txt')) || q.rows < 11 || q.columns <= wide + long + 6) return colours + text
     const png = fs.readFileSync(path.join(dir, 'small.png')), rows = Array.from({ length: high }, (_, i) => side[i - 2] === undefined ? '' : `${E}[${wide + 4}G${side[i - 2]}`)
     // The rows are there first. The picture is put on them and the cursor goes back to where it was.
-    return `${colours}${rows.join('\n')}\r${E}[${high - 1}A${E}[3G${E}7${E}]1337;File=inline=1;size=${png.length};width=${wide};height=${high};preserveAspectRatio=1:${png.toString('base64')}${E}\\${E}8${E}[${high - 1}B\r\n`
+    return `${bash ? path.basename(name) + '\x03' : ''}${colours}${rows.join('\n')}\r${E}[${high - 1}A${E}[3G${E}7${E}]1337;File=inline=1;size=${png.length};width=${wide};height=${high};preserveAspectRatio=1:${bash ? '\x03' : png.toString('base64')}${E}\\${E}8${E}[${high - 1}B\r\n`
   } catch { return text }
+}
+
+// The same picture for the right side of the whole terminal: the shell lays it there with every prompt, see-through. "row column columns rows bytes theme"
+function art(name, q) {
+  try {
+    const dir = path.join(root, 'themes', path.basename(name)); if (app !== 'vscode' || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return ''
+    const ratio = Number(fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n')[2]), cols = Math.floor(Math.min(q.rows * ratio, q.columns * .6)), rows = Math.min(q.rows, Math.ceil(cols / ratio))
+    return cols > 0 ? [q.rows - rows + 1, q.columns - cols + 1, cols, rows, fs.statSync(path.join(dir, 'wide.png')).size, path.basename(name)].join(' ') : ''
+  } catch { return '' }
 }
 
 function took(ms) { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s` : s >= 2 ? s.toFixed(1) + 's' : '' }
@@ -221,8 +231,8 @@ function promptFor(design, q) {
   return '\n' + rowsFor(design, { path: clean(q.cwd), dir: q.cwd, branch: branchOf(q.cwd), venv: clean(path.basename(q.venv)), right: text, rightLen: n, ok: q.ok, admin: process.getuid?.() === 0 }, w).join(E + '[0m\n') + E + '[0m\n' + mark
 }
 
-// zsh writes: id US cwd US exit code US milliseconds US venv US columns US rows US 1 to get the greeting again EOT, or "stop", or "size" US columns.
-// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once EOT
+// zsh writes: id US cwd US exit code US milliseconds US venv US columns US rows US 1 to get the greeting again EOT, or "stop", or "size" US columns US rows.
+// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once US where the picture goes (see art) EOT
 // bash also gets the number of rows above the input and the width before it. It cannot take news while you type, so git is waited for a moment.
 // Its "width" US text is answered with the room the text takes.
 const US = '\x1f', END = '\x04'
@@ -232,16 +242,16 @@ function serve(parent, bash) {
     const now = current(); if (now !== name) { name = now; design = now ? load(now) : undefined }
     if (!design) { process.stdout.write([q.id, '', '', ''].join(US) + END); return }
     if (bash) {
-      const p = suit(promptFor(design, q)), rows = p.split('\n'), greet = greeted && !q.again ? '' : greeting(design, name, q); greeted = true; q.again = false
-      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, ''))].join(US) + END); return
+      const p = suit(promptFor(design, q)), rows = p.split('\n'), greet = greeted && !q.again ? '' : greeting(design, name, q, true); greeted = true; q.again = false
+      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, '')), art(name, q)].join(US) + END); return
     }
     const p = forZsh(suit(promptFor(design, q))), greet = greeted && !q.again ? '' : greeting(design, name, q); q.again = false; if (!force && p === last) return; last = p; greeted = true
-    process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet].join(US) + END)
+    process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet, art(name, q)].join(US) + END)
   }
   const again = () => { try { if (reading && !bash) send(false) } catch {} }
   const next = () => {
     clearTimeout(timer); const d = new Date(), minute = 60050 - d.getSeconds() * 1000 - d.getMilliseconds()
-    timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading ? Math.min(3000, minute) : minute)
+    timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading && !(name && art(name, q)) ? Math.min(3000, minute) : minute)
   }
   const answer = asked => {
     let left = 1 + (cpu < 0), over = false; const done = () => { if (over || --left > 0) return; over = true; clearTimeout(late); if (asked !== q) return; try { send(true) } catch (e) { process.stdout.write([q.id, '', '', '', ''].join(US) + END) } }
@@ -257,7 +267,7 @@ function serve(parent, bash) {
       const f = m.split(US)
       if (f[0] === 'stop') { reading = false; continue }
       if (f[0] === 'width') { process.stdout.write(['width', widthOf(f[1] || '')].join(US) + END); continue }
-      if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; again() } continue }
+      if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; q.rows = Number(f[2]) || q.rows; again() } continue }
       q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80, rows: Number(f[6]) || 24, again: f[7] === '1' }
       asked = Date.now(); reading = true; readCpu()
       if (bash) { answer(q); next(); continue }
@@ -273,4 +283,4 @@ function serve(parent, bash) {
 if (require.main === module) {
   const [cmd, a, shell] = process.argv.slice(2)
   if (cmd === 'serve') serve(Number(a), shell === 'bash')
-} else module.exports = { load, rowsFor, Item, promptFor, hello, greeting, suit, forZsh, visible, memoryFrom, batteryFrom, batteryIn, widthOf, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }
+} else module.exports = { load, rowsFor, Item, promptFor, hello, greeting, art, suit, forZsh, visible, memoryFrom, batteryFrom, batteryIn, widthOf, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }

@@ -3,7 +3,7 @@
 # ASCII-only on purpose: Windows PowerShell 5.1 misreads UTF-8 files without a BOM.
 
 $global:Mono = @{
-    E = [string][char]27; Fancy = $env:WT_SESSION -or ($env:TERM_PROGRAM -eq 'vscode' -and $Host.Name -eq 'ConsoleHost'); Code = $env:TERM_PROGRAM -eq 'vscode'; Hello = ''; Up = 0; Plain = $false; LastId = 0; Admin = $false
+    E = [string][char]27; Fancy = $env:WT_SESSION -or ($env:TERM_PROGRAM -eq 'vscode' -and $Host.Name -eq 'ConsoleHost'); Code = $env:TERM_PROGRAM -eq 'vscode'; Hello = ''; Art = $null; Full = $null; Up = 0; Plain = $false; LastId = 0; Admin = $false
     L = [string][char]0xE0B6; R = [string][char]0xE0B4      # capsule ends, drawn by Windows Terminal itself
     On = [string][char]0x2501; Off = [string][char]0x2500; Dot = [string][char]0x00B7; Mark = [string][char]0x25C7; Pre = ''; Rail = '324C73'
     Soft = 'BED8FF'; Dim = '87A0C7'; Faint = '87A0C7'; Orange = '6FA8FF'; Red = 'FFB45A'; Surface = '0C121C'; FailInk = 'FFFFFF'; FailBack = 'B3262B'
@@ -56,7 +56,7 @@ function global:prompt {
         try { $leaf = Split-Path $path -Leaf; $Host.UI.RawUI.WindowTitle = $(if ($leaf) { $leaf } else { $path }) } catch {}
     }
     $global:LASTEXITCODE = $code
-    "$osc`n$e[J$rows`n  $(Format-Mono $Mono.Rail $Mono.Pre)$e[1m$(Format-Mono $state $Mono.Mark)$e[22m "
+    "$osc`n$e[J$rows`n  $(Format-Mono $Mono.Rail $Mono.Pre)$e[1m$(Format-Mono $state $Mono.Mark)$e[22m $(Get-MonoArt)"
 }
 
 if (Get-Module PSReadLine) {
@@ -87,7 +87,7 @@ if (Get-Module PSReadLine) {
         $Mono.Ask = [bool][Microsoft.PowerShell.PSConsoleReadLine].GetMethod('ReadLine', [type[]]@([Management.Automation.Runspaces.Runspace], [Management.Automation.EngineIntrinsics], [Nullable[bool]]))
         function global:PSConsoleHostReadLine {
             $worked = $?
-            [Monolith]::BeginInput()
+            [Monolith]::BeginInput(); if ($Mono.Full) { try { [Monolith]::Lay($Mono.Full, $Mono.Ratio) } catch {} }
             try { $line = if ($Mono.Ask) { [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($Host.Runspace, $ExecutionContext, $worked) } else { [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($Host.Runspace, $ExecutionContext) } } finally { [Monolith]::EndInput() }
             # output going to a file or variable gets plain, color-free text
             $Mono.Plain = $line -match '>|Out-File|Out-String|Tee-Object|Set-Content|Add-Content|Set-Clipboard|\bclip\b'
@@ -181,13 +181,30 @@ if ($Mono.Fancy -and -not [Console]::IsOutputRedirected) {
     try { Update-FormatData -PrependPath "$PSScriptRoot\errors.format.ps1xml", "$PSScriptRoot\files.format.ps1xml" } catch {}
 }
 
-# --- VS Code has no background picture, so a part of the theme's picture is shown next to the greeting, in the theme's colours ---
+# --- VS Code has no background picture, so the theme's picture is laid over the right side with every prompt, see-through, and the cursor goes back ---
+function global:Get-MonoArt {
+    if (-not $Mono.Code) { return '' }
+    try {
+        if ($null -eq $Mono.Art) {
+            $Mono.Art = ''
+            if (Test-Path "$(if ($TerminalThemes) { $TerminalThemes } else { $PSScriptRoot })\vscode.txt") {
+                $Mono.Ratio = [double]::Parse([IO.File]::ReadAllLines("$PSScriptRoot\small.txt")[2], [Globalization.CultureInfo]::InvariantCulture)
+                if ($env:TERM_PROGRAM_VERSION -match '^1\.(\d+)' -and [int]$Matches[1] -ge 110 -and (Get-Module PSReadLine)) { $Mono.Full = [IO.File]::ReadAllBytes("$PSScriptRoot\full.png"); return '' }      # the helper puts it there, see Lay
+                $png = [IO.File]::ReadAllBytes("$PSScriptRoot\wide.png"); $Mono.ArtSize = $png.Length; $Mono.Art = [Convert]::ToBase64String($png)
+            }
+        }
+        $w = [Console]::WindowWidth; $h = [Console]::WindowHeight; if (-not $Mono.Art -or $w -lt 60 -or $h -lt 8) { return '' }
+        $cols = [int][Math]::Floor([Math]::Min($h * $Mono.Ratio, $w * 0.6)); $rows = [int][Math]::Min($h, [Math]::Ceiling($cols / $Mono.Ratio)); $e = $Mono.E
+        "${e}7$e[$($h - $rows + 1);$($w - $cols + 1)H$e]1337;File=inline=1;size=$($Mono.ArtSize);width=$cols;height=$rows;preserveAspectRatio=0:$($Mono.Art)$e\${e}8"
+    } catch { '' }
+}
+# --- A small part of it is shown next to the greeting, in the theme's colours ---
 function global:Show-MonoHello([string]$text) {
     $Mono.Hello = $text
     if ($Mono.Code) {
         try {
             $e = $Mono.E; $c = [Console]; $info = [IO.File]::ReadAllLines("$PSScriptRoot\small.txt"); $Host.UI.Write($info[1]); $cols, $need = $info[0].Split(' ')
-            $high = $(if ($c::WindowHeight -ge [int]$need) { 7 } else { 6 }); $wide = [int][Math]::Ceiling([int]$cols * $high / 7); $side = @($text.Trim("`n") -split "`n")
+            $high = [Math]::Min(7, [Math]::Max(5, 7 - [int]$need + $c::WindowHeight)); $wide = [int][Math]::Ceiling([int]$cols * $high / 7); $side = @($text.Trim("`n") -split "`n")
             $long = ($side | ForEach-Object { ($_ -replace "$e\[[\d;]*m").Length } | Measure-Object -Maximum).Maximum
             if ((Test-Path "$(if ($TerminalThemes) { $TerminalThemes } else { $PSScriptRoot })\vscode.txt") -and $c::WindowHeight -ge 11 -and $c::WindowWidth -gt $wide + $long + 6) {
                 $png = [IO.File]::ReadAllBytes("$PSScriptRoot\small.png"); $rows = 1..$high | ForEach-Object { if ($_ -ge 3 -and $_ - 3 -lt $side.Count) { "$e[$($wide + 4)G$($side[$_ - 3])" } else { '' } }
