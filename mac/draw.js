@@ -1,5 +1,5 @@
-// Draws the prompt on the Mac. load.zsh starts one of these per tab and asks it for a prompt after every command;
-// while you type it sends a fresh one every 3 seconds when a reading changed, once a minute after 5 quiet minutes.
+// Draws the prompt on the Mac and on Linux. load.zsh or linux/load.bash starts one of these per tab and asks it for a prompt after every command;
+// in zsh, while you type it sends a fresh one every 3 seconds when a reading changed, once a minute after 5 quiet minutes.
 // The designs are in themes/<name>/layout.js; everything they use (L, Fit, Pair, Place, ...) is defined here.
 const fs = require('fs'), os = require('os'), path = require('path'), { execFile, execFileSync } = require('child_process')
 const G = globalThis, E = G.E = '\x1b', root = path.dirname(__dirname), env = process.env, mac = process.platform === 'darwin'
@@ -99,16 +99,25 @@ function memoryFrom(text) {
   return page ? Math.max(0, os.totalmem() - page * (n('Anonymous pages') - n('Pages purgeable') + n('Pages wired down') + n('Pages occupied by compressor'))) : undefined
 }
 function batteryFrom(text) { const m = /(\d+)%;\s*([^;]+)/.exec(text); return m && { percent: Number(m[1]), charging: /^(charging|finishing)/.test(m[2]), plugged: /AC Power/.test(text) } }
+// Linux: every battery of the computer itself is a folder; those of a mouse or headset are left out
+function batteryIn(at) {
+  try {
+    const read = (d, f) => { try { return fs.readFileSync(path.join(at, d, f), 'utf8').trim() } catch { return '' } }, all = fs.readdirSync(at), own = all.filter(d => read(d, 'type') === 'Battery' && read(d, 'scope') !== 'Device' && read(d, 'capacity') !== '')
+    if (!own.length) return
+    const state = own.map(d => read(d, 'status')), charging = state.includes('Charging')
+    return { percent: Math.round(own.reduce((a, d) => a + Number(read(d, 'capacity')), 0) / own.length), charging, plugged: charging || !state.includes('Discharging') }
+  } catch {}
+}
 const ask = (cmd, args, done) => execFile(cmd, args, { timeout: 4000 }, (e, out) => { if (!e) done(out) })
 function readSystem(first) {
-  readCpu(); if (!mac) { memory = os.freemem(); return }
+  readCpu(); if (!mac) { memory = os.freemem(); battery = batteryIn('/sys/class/power_supply'); return }
   if (first) { try { memory = memoryFrom(execFileSync('/usr/bin/vm_stat', { encoding: 'utf8', timeout: 1000 })) } catch {} } else ask('/usr/bin/vm_stat', [], t => { memory = memoryFrom(t) })
   if (first) { try { battery = batteryFrom(execFileSync('/usr/bin/pmset', ['-g', 'batt'], { encoding: 'utf8', timeout: 1000 })) } catch {}; slow = Date.now() } else if (Date.now() - slow > 30000) { slow = Date.now(); ask('/usr/bin/pmset', ['-g', 'batt'], t => { battery = batteryFrom(t) }) }
 }
 function readings() {
   const list = [new Item({ Label: 'cpu', Short: 'cpu', Share: Math.max(0, cpu), Value: cpu < 0 ? '...' : even(cpu * 100) + '%', Low: cpu > 0.9 })]
   if (memory !== undefined) { const f = memory / os.totalmem(); list.push(new Item({ Label: 'memory', Short: 'mem', Share: 1 - f, Value: (memory / GB).toFixed(1) + ' GB', Unit: ' free', Low: f < 0.1 })) }
-  const other = /^\/Volumes\/[^/]+/.exec(dir), disks = [['disk', '/']]; if (other) disks.push([clean(path.basename(other[0])).slice(0, 8), other[0]])
+  const other = (mac ? /^\/Volumes\/[^/]+/ : /^\/(?:mnt|media\/[^/]+|run\/media\/[^/]+)\/[^/]+/).exec(dir), disks = [['disk', '/']]; if (other) disks.push([clean(path.basename(other[0])).slice(0, 8), other[0]])
   for (const [name, at] of disks) try { const s = fs.statfsSync(at), f = s.bavail / s.blocks; list.push(new Item({ Label: name, Short: name, Share: 1 - f, Value: even(s.bavail * s.bsize / GB) + ' GB', Unit: ' free', Low: f < 0.1 })) } catch {}
   if (battery) list.push(new Item({ Label: battery.charging ? 'charging' : 'battery', Short: 'bat', Share: battery.percent / 100, Value: battery.percent + '%', Low: battery.percent < 20 && !battery.plugged }))
   return list
@@ -125,13 +134,13 @@ function branchOf(d) {
 // Without Apple's developer tools /usr/bin/git only opens an install window, so it is left alone then
 let gitWorks; const canGit = () => gitWorks ??= !mac || (env.PATH || '').split(':').some(p => p !== '/usr/bin' && fs.existsSync(path.join(p, 'git'))) || (() => { try { execFileSync('/usr/bin/xcode-select', ['-p'], { stdio: 'ignore' }); return true } catch { return false } })()
 let gitNow
-function startGit(d, done) {
-  if (gitNow) gitNow.kill(); if (!canGit()) return
+function startGit(d, done, end = () => {}) {
+  if (gitNow) gitNow.kill(); if (!canGit()) return end()
   const p = gitNow = execFile('git', ['--no-optional-locks', 'status', '--porcelain', '-b'], { cwd: d, maxBuffer: 1 << 26, windowsHide: true }, (e, out) => {
-    if (gitNow !== p) return; gitNow = undefined; if (e) return
+    if (gitNow !== p) return; gitNow = undefined; if (e) return end()
     const lines = out.split('\n').filter(Boolean), n = [], up = /ahead (\d+)/.exec(lines[0]), down = /behind (\d+)/.exec(lines[0])
     if (lines.length > 1) n.push(lines.length - 1 + ' changed'); if (up) n.push(up[1] + ' to push'); if (down) n.push(down[1] + ' to pull')
-    if (n.join(', ') !== (notes.all[d] || '')) { notes.all[d] = n.join(', '); done() }
+    if (n.join(', ') !== (notes.all[d] || '')) { notes.all[d] = n.join(', '); done() } end()
   })
 }
 
@@ -141,9 +150,9 @@ const near = (r, g, b) => {
   const far = (x, y, z) => (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2, v = 8 + grey * 10
   return far(v, v, v) < far(...c.map(up)) ? 232 + grey : 16 + 36 * c[0] + 6 * c[1] + c[2]
 }
-const app = env.TERM_PROGRAM || '', full = /truecolor|24bit/i.test(env.COLORTERM || '') || (app === 'Apple_Terminal' && Number(env.TERM_PROGRAM_VERSION) >= 464)      // Terminal knows all colours since macOS 26
+const app = env.TERM_PROGRAM || '', full = !!env.WT_SESSION || /truecolor|24bit/i.test(env.COLORTERM || '') || (app === 'Apple_Terminal' && Number(env.TERM_PROGRAM_VERSION) >= 464)      // Terminal knows all colours since macOS 26
    || /^(iTerm\.app|ghostty|vscode|WezTerm|WarpTerminal|Hyper)$/.test(app) || /kitty|ghostty|direct/.test(env.TERM || '')
-const round = /^(ghostty|vscode|WezTerm)$/.test(app) || env.ITERM_PROFILE === 'Terminal Themes' || /kitty|ghostty/.test(env.TERM || '')
+const round = !!env.WT_SESSION || /^(ghostty|vscode|WezTerm)$/.test(app) || env.ITERM_PROFILE === 'Terminal Themes' || /kitty|ghostty/.test(env.TERM || '')
 function suit(t, isFull = full, isRound = round) {
   if (!isRound) t = t.replace(/\x1b\[38;2;([\d;]+)m[\uE0B6\uE0B4]/g, '\x1b[48;2;$1m \x1b[49m')
   return isFull ? t : t.replace(/([34])8;2;(\d+);(\d+);(\d+)/g, (m, k, r, g, b) => `${k}8;5;${near(+r, +g, +b)}`)
@@ -151,6 +160,10 @@ function suit(t, isFull = full, isRound = round) {
 const clean = t => t.normalize('NFC').replace(/[\x00-\x1f\x7f-\x9f]/g, '?')
 // zsh must know which characters take no room, and % is special in prompts
 const forZsh = t => t.replace(/%/g, '%%').replace(/(?:\x1b\[[\d;]*m)+/g, '%{$&%}')
+// bash wants the same between two marks of its own
+const forBash = t => t.replace(/(?:\x1b\[[\d;]*m)+/g, '\x01$&\x02')
+const wide = /[\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1f64f}\u{1f680}-\u{1f6ff}\u{1f900}-\u{1faff}\u{20000}-\u{3fffd}]/u
+const widthOf = t => [...t].reduce((n, c) => n + (/[\p{Mn}\p{Me}\p{Cf}]/u.test(c) ? 0 : wide.test(c) ? 2 : 1), 0)
 const visible = t => t.replace(/\x1b\[[\d;]*m/g, '').length
 
 function load(name) {
@@ -177,19 +190,31 @@ function promptFor(design, q) {
 
 // zsh writes: id US cwd US exit code US milliseconds US venv US columns EOT, or "stop", or "size" US columns.
 // It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once EOT
+// bash also gets the number of rows above the input and the width before it. It cannot take news while you type, so git is waited for a moment.
+// Its "width" US text is answered with the room the text takes.
 const US = '\x1f', END = '\x04'
-function serve(parent) {
+function serve(parent, bash) {
   let name, design, q, last = '', timer, asked = 0, reading = false, greeted = false
   const send = force => {
     const now = current(); if (now !== name) { name = now; design = now ? load(now) : undefined }
     if (!design) { process.stdout.write([q.id, '', '', ''].join(US) + END); return }
+    if (bash) {
+      const p = suit(promptFor(design, q)), rows = p.split('\n'), greet = greeted ? '' : '\n' + suit(hello(design)) + '\n'; greeted = true
+      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, ''))].join(US) + END); return
+    }
     const p = forZsh(suit(promptFor(design, q))), greet = greeted ? '' : '\n' + suit(hello(design)) + '\n'; if (!force && p === last) return; last = p; greeted = true
     process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet].join(US) + END)
   }
-  const again = () => { try { if (reading) send(false) } catch {} }
+  const again = () => { try { if (reading && !bash) send(false) } catch {} }
   const next = () => {
     clearTimeout(timer); const d = new Date(), minute = 60050 - d.getSeconds() * 1000 - d.getMilliseconds()
     timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading ? Math.min(3000, minute) : minute)
+  }
+  const answer = asked => {
+    let left = 1 + (cpu < 0), over = false; const done = () => { if (over || --left > 0) return; over = true; clearTimeout(late); if (asked !== q) return; try { send(true) } catch (e) { process.stdout.write([q.id, '', '', '', ''].join(US) + END) } }
+    const late = setTimeout(() => { left = 0; done() }, 300)
+    if (cpu < 0) setTimeout(() => { cpuAt = 0; readCpu(); done() }, 120)
+    if (branchOf(q.cwd)) startGit(q.cwd, () => {}, done); else done()
   }
   const alive = () => { try { process.kill(parent, 0) } catch (e) { if (e.code === 'ESRCH') process.exit() } }
   let rest = ''
@@ -198,9 +223,11 @@ function serve(parent) {
     for (const m of list) {
       const f = m.split(US)
       if (f[0] === 'stop') { reading = false; continue }
+      if (f[0] === 'width') { process.stdout.write(['width', widthOf(f[1] || '')].join(US) + END); continue }
       if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; again() } continue }
       q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80 }
       asked = Date.now(); reading = true; readCpu()
+      if (bash) { answer(q); next(); continue }
       try { send(true) } catch (e) { process.stdout.write([q.id, '', '', ''].join(US) + END); if (env.TERMINAL_THEMES_DEBUG) console.error(e) }
       if (branch) startGit(q.cwd, again); next()
     }
@@ -211,6 +238,6 @@ function serve(parent) {
 }
 
 if (require.main === module) {
-  const [cmd, a] = process.argv.slice(2)
-  if (cmd === 'serve') serve(Number(a))
-} else module.exports = { load, rowsFor, Item, promptFor, hello, suit, forZsh, visible, memoryFrom, batteryFrom, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }
+  const [cmd, a, shell] = process.argv.slice(2)
+  if (cmd === 'serve') serve(Number(a), shell === 'bash')
+} else module.exports = { load, rowsFor, Item, promptFor, hello, suit, forZsh, visible, memoryFrom, batteryFrom, batteryIn, widthOf, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }

@@ -1,6 +1,6 @@
 # Terminal Themes
 
-40 illustrated themes for your terminal on **Windows** and **Mac**, switched with one command. If you use **Claude Code**, it gets the same look.
+40 illustrated themes for your terminal on **Windows**, **Mac** and **Linux**, switched with one command. If you use **Claude Code**, it gets the same look.
 
 **See them all: [abdullahbinaqeel.github.io/Terminal-Themes](https://abdullahbinaqeel.github.io/Terminal-Themes/)**
 
@@ -64,6 +64,23 @@ npx terminal-themes
 ```
 
 Open a new tab and set a theme with `theme use lily`. iTerm2 and Ghostty look best. Terminal shows the exact colours from macOS 26 on, and close ones before that.
+
+## Install on Linux
+
+Works in **bash** (5 or newer) and **zsh**. You need [Node.js](https://nodejs.org) 18 or newer.
+
+```sh
+npx terminal-themes
+```
+
+Open a new tab and set a theme with `theme use lily`.
+
+| Terminal | Colours and prompt | Background picture |
+| --- | --- | --- |
+| Ghostty, kitty, Konsole, Xfce Terminal | yes | yes |
+| GNOME Terminal, Ptyxis, Alacritty | yes | they cannot show one |
+
+In any other terminal you still get the prompt.
 
 ## Commands
 

@@ -6,7 +6,7 @@ try { d = JSON.parse(fs.readFileSync(0, 'utf8')) } catch {}
 const rgb = hex => [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)).join(';')
 const c = (hex, t) => `\x1b[38;2;${rgb(hex)}m${t}\x1b[39m`
 // These terminals draw the rounded ends themselves; elsewhere use plain text
-const round = true && (process.env.WT_SESSION || process.env.ITERM_PROFILE === 'Terminal Themes' || /^(vscode|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || ''))
+const round = true && (process.env.WT_SESSION || process.env.ITERM_PROFILE === 'Terminal Themes' || /^(vscode|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || '') || /kitty|ghostty/.test(process.env.TERM || ''))
 const FILL = '05160E', OFF = '0D3722', RAIL = '155B39', DIM = '6AB08D', BAR = (n,k,low,c)=>[...Array(n).keys()].map(i=>c(i<k?low||(i%2?'82E0B2':'2FCB7E'):OFF,i%2?'◊':'◈')).join('')
 const capsule = t => round ? `\x1b[38;2;${rgb(FILL)}m\ue0b6\x1b[48;2;${rgb(FILL)}m${t}\x1b[49m\x1b[38;2;${rgb(FILL)}m\ue0b4\x1b[39m` : t
 const cwd = d.workspace?.current_dir || d.cwd || process.cwd()
@@ -49,10 +49,10 @@ for (const [key, label] of [['five_hour', '5h limit'], ['seven_day', 'week limit
   const u = d.rate_limits?.[key]?.used_percentage
   if (typeof u === 'number') info.push([label, u / 100, `${Math.round(u)}%`, u >= 80])
 }
-const mac = process.platform === 'darwin', roots = mac ? ['/'] : ['C:\\'], here = path.parse(cwd).root.toUpperCase().replace('/', '\\')
+const mac = process.platform === 'darwin', win = process.platform === 'win32', roots = win ? ['C:\\'] : ['/'], here = path.parse(cwd).root.toUpperCase().replace('/', '\\')
 if (/^[A-Z]:\\$/.test(here) && here !== 'C:\\') roots.push(here)
 for (const r of roots) {
-  try { const s = fs.statfsSync(r), f = s.bavail / s.blocks; info.push([mac ? 'disk' : r.slice(0, 2), 1 - f, `${Math.round(gb(s.bavail * s.bsize))} GB`, f < 0.1]) } catch {}
+  try { const s = fs.statfsSync(r), f = s.bavail / s.blocks; info.push([win ? r.slice(0, 2) : 'disk', 1 - f, `${Math.round(gb(s.bavail * s.bsize))} GB`, f < 0.1]) } catch {}
 }
 let left = os.freemem()
 if (mac) try {      // counted like Activity Monitor does; the plain number leaves out what macOS would give back

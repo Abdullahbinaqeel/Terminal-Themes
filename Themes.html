@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terminal Themes</title>
-<meta name="description" content="40 illustrated themes for Windows Terminal, the Mac terminals and Claude Code. Switch with one command.">
-<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="40 illustrated themes for Windows Terminal, the Mac terminals and Claude Code."><meta property="og:image" content="https://abdullahbinaqeel.github.io/Terminal-Themes/screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="40 illustrated themes for the terminals of Windows, Mac and Linux, and for Claude Code. Switch with one command.">
+<meta property="og:title" content="Terminal Themes"><meta property="og:description" content="40 illustrated themes for the terminals of Windows, Mac and Linux, and for Claude Code."><meta property="og:image" content="https://abdullahbinaqeel.github.io/Terminal-Themes/screenshots/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--line:#2b2b30;--quiet:#a4a4ad;--mono:"Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
@@ -40,9 +40,9 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <body>
 <header>
 <h1>Terminal Themes</h1>
-<p>40 illustrated themes for the terminal on Windows and Mac. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
+<p>40 illustrated themes for the terminal on Windows, Mac and Linux. Each one has its own background, colours, prompt and live readings, and styles Claude Code too.</p>
 <ol class="steps">
-<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>The same on Windows and Mac. You need <a href="https://nodejs.org">Node.js</a> 18 or newer. On Windows, run it in PowerShell with Windows Terminal. On a Mac, use Terminal, iTerm2 or Ghostty.</p><p>If PowerShell blocks it, use this instead:</p><button class="cmd small" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></li>
+<li><h2>Install</h2><button class="cmd" data-c="npx terminal-themes"><span>npx terminal-themes</span></button><p>The same on Windows, Mac and Linux. You need <a href="https://nodejs.org">Node.js</a> 18 or newer. On Windows, run it in PowerShell with Windows Terminal. On a Mac, use Terminal, iTerm2 or Ghostty. On Linux, Ghostty, kitty, Konsole and Xfce Terminal also show the pictures.</p><p>If PowerShell blocks it, use this instead:</p><button class="cmd small" data-c="irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex"><span>irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex</span></button></li>
 <li><h2>Set a theme</h2><button class="cmd" data-c="theme use lily"><span>theme use lily</span></button><p>Open a new tab, then use any name from this page. Open another tab to see all of it.</p></li>
 <li><h2>Undo it</h2><button class="cmd" data-c="theme off"><span>theme off</span></button><p>Brings your own look back.</p></li>
 </ol>
@@ -113,6 +113,8 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <details><summary>I see small boxes instead of symbols</summary><p>Update Windows Terminal. The font it needs, Cascadia Mono, comes with it.</p></details>
 <details><summary>Mac: &ldquo;theme&rdquo; is not found</summary><p>Open a new tab. The prompt needs zsh, the shell Macs start with. If you changed yours, switch back and open a new tab:</p><button class="cmd" data-c="chsh -s /bin/zsh"><span>chsh -s /bin/zsh</span></button></details>
 <details><summary>Mac: Ghostty kept its old colours</summary><p>Press Cmd+Shift+, so it reads its settings again.</p></details>
+<details><summary>Linux: there is no background picture</summary><p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p></details>
+<details><summary>Linux: &ldquo;theme&rdquo; is not found</summary><p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p></details>
 <details><summary>Claude Code did not change</summary><p>Close it and start it again.</p></details>
 <details><summary>I want everything back as it was</summary><p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p><button class="cmd" data-c="theme off"><span>theme off</span></button></details>
 </section>
