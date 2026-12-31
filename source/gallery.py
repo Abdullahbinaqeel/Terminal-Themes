@@ -20,7 +20,7 @@ def card(g,n):
       f'<button class="shot" aria-label="See {n} larger"><img src="screenshots/{n}.webp" width="{w}" height="{h}" alt="{n}: {about}" loading="lazy"></button>'
       f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
 chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
-COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
+COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them on this page'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
  ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme (Windows)'),('theme claude off','Leave Claude Code alone'),('theme update','Get the newest version'),('theme uninstall','Remove everything')])
 cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
 FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [

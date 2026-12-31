@@ -100,7 +100,7 @@ In any other terminal you still get the prompt.
 | Command | What it does |
 | --- | --- |
 | `theme list` | Lists every theme |
-| `theme gallery` | Shows them all in your browser |
+| `theme gallery` | Shows them all on the website (`--offline` opens the copy on your computer) |
 | `theme use lily` | Switches to a theme |
 | `theme random` | Picks one for you |
 | `theme back` | Returns to the theme before |

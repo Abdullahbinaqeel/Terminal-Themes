@@ -149,7 +149,7 @@ function update(more) {
 const TAB = look ? '' : 'Open a new tab to see all of it.'
 const HELP = `
   theme list            every theme
-  theme gallery         see them all in your browser
+  theme gallery         see them all on the website (--offline: the copy on your computer)
   theme use <name>      switch
   theme random          a surprise
   theme back            the one you had before
@@ -168,7 +168,7 @@ function main([cmd = 'help', name]) {
     return console.log('\n  theme use <name> to switch, theme gallery to see them\n')
   }
   if (cmd === 'gallery') {
-    const page = path.join(root, 'Themes.html'); if (!fs.existsSync(page)) die('The gallery is missing: ' + page)
+    const page = name === '--offline' ? path.join(root, 'Themes.html') : 'https://abdullahbinaqeel.github.io/Terminal-Themes/'; if (name === '--offline' && !fs.existsSync(page)) die('The gallery is missing: ' + page)
     require('child_process').spawn(system === 'darwin' ? 'open' : look ? 'xdg-open' : path.join(env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [page], { detached: true, stdio: 'ignore' }).on('error', () => console.log('  Open it yourself: ' + page)).unref(); return console.log('  Opened in your browser.')
   }
   if (cmd === 'use') {
