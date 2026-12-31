@@ -20,7 +20,7 @@ foreach ($p in $ProfilePath) {
 # Our own files only; backup\ (your first settings) and themes you saved stay
 $own = @(Get-ChildItem "$Root\themes" -Directory | Where-Object { -not (Test-Path "$($_.FullName)\theme.json") -or (Get-Content "$($_.FullName)\theme.json" -Raw) -notmatch '"builtin": true' })
 Get-ChildItem "$Root\themes" -Directory | Where-Object { $_.FullName -notin $own.FullName } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-foreach ($f in 'theme.js', 'load.ps1', 'Themes.html', 'LICENSE', 'state.json', 'current.txt', 'screenshots', 'uninstall.ps1') { Remove-Item "$Root\$f" -Recurse -Force -ErrorAction SilentlyContinue }
+foreach ($f in 'theme.js', 'vscode.js', 'load.ps1', 'Themes.html', 'LICENSE', 'state.json', 'current.txt', 'screenshots', 'uninstall.ps1') { Remove-Item "$Root\$f" -Recurse -Force -ErrorAction SilentlyContinue }
 Remove-Item Function:\theme -ErrorAction SilentlyContinue
 Write-Host "  Removed. Open a new tab."
 if ($own.Count) { Write-Host "  Kept the themes you saved: $Root\themes" }

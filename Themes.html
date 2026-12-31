@@ -94,7 +94,7 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <div class="help">
 <section id="commands"><h2>All commands</h2><dl>
 <div><dt>theme list</dt><dd>Every theme, by group</dd></div>
-<div><dt>theme gallery</dt><dd>See them in your browser</dd></div>
+<div><dt>theme gallery</dt><dd>See them on this page</dd></div>
 <div><dt>theme use &lt;name&gt;</dt><dd>Set a theme</dd></div>
 <div><dt>theme random</dt><dd>Set a surprise one</dd></div>
 <div><dt>theme back</dt><dd>Return to the theme before</dd></div>
@@ -116,6 +116,7 @@ footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,56px);color:
 <details><summary>Linux: there is no background picture</summary><p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p></details>
 <details><summary>Linux: &ldquo;theme&rdquo; is not found</summary><p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p></details>
 <details><summary>Claude Code did not change</summary><p>Close it and start it again.</p></details>
+<details><summary>VS Code: how do I get the theme there?</summary><p>Open a new terminal in VS Code. The theme&rsquo;s picture fills its right side, in the theme&rsquo;s colours. This came with version 1.3.0, so run <b>theme update</b> if you don&rsquo;t see it. A very low or narrow panel shows no picture.</p></details>
 <details><summary>How do I update?</summary><p>Run <b>theme update</b>. It came with version 1.2.0, so if you have an older one, run this once. Your theme stays. Please do: older versions could run a program hidden in a folder&rsquo;s git settings when you opened that folder.</p><button class="cmd" data-c="npx terminal-themes@latest"><span>npx terminal-themes@latest</span></button></details>
 <details><summary>I want everything back as it was</summary><p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p><button class="cmd" data-c="theme off"><span>theme off</span></button></details>
 </section>

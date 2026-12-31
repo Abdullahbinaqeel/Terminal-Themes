@@ -155,7 +155,7 @@ public static class Monolith
             reading = false; dirty = false; dir = folder ?? ""; venv = venvName ?? ""; state = ok ? Orange : Fail; right = rightText ?? ""; rightLen = rightLength; admin = isAdmin;
             branch = dir != "" ? Branch(dir) : ""; shown = path; Build(w);
             if (branch != "") StartGit(dir);
-            return string.Join(E + "[0m\n", rows);
+            drawn = rows.ToArray(); return string.Join(E + "[0m\n", rows);
         }
     }
     // Screen rows those lines take at this window width; more than drawn when the window was made narrower
@@ -231,6 +231,87 @@ public static class Monolith
     public static void EndInput() { lock (gate) reading = false; }
     static void Next() { var n = DateTime.Now; int minute = 60050 - n.Second * 1000 - n.Millisecond; try { clock.Change(Environment.TickCount - typed < 300000 ? Math.Min(3000, minute) : minute, Timeout.Infinite); } catch { } }
 
+    // VS Code 1.110 and newer: puts the theme's picture on the right side, only where no text is, so it hides nothing and keeps its full colours.
+    // Free places of the same width in rows below each other are filled with one piece. VS Code drops a piece when its last row is erased, and may make it
+    // a row taller: so none reaches across the first row of the prompt or the line you type in, and the last row of the screen stays empty.
+    static string art; static int artId;
+    public static void Lay(byte[] png, double ratio)
+    {
+        lock (gate)
+        {
+            using (var h = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+            {
+                ScreenInfo s; if (h.IsInvalid || !GetConsoleScreenBufferInfo(h, out s)) return;
+                int width = s.Right - s.Left + 1, height = s.Bottom - s.Top + 1; if (width < 60 || height < 8) return;
+                int cols = (int)Math.Min((height - 1) * ratio, width * 0.6), high = Math.Min(height - 1, (int)Math.Ceiling(cols / ratio)), left = width - cols, top = height - 1 - high;
+                int pw = png[18] << 8 | png[19], ph = png[22] << 8 | png[23]; if (art == null) art = Convert.ToBase64String(png);
+                string id = "i=" + (7000 + ++artId % 200) + ",q=2"; var t = new StringBuilder(E + "7");
+                for (int i = 0; i < art.Length; i += 4096) t.Append(E + "_G" + (i == 0 ? "a=t,f=100," + id + "," : "") + "m=" + (i + 4096 < art.Length ? 1 : 0) + ";" + art.Substring(i, Math.Min(4096, art.Length - i)) + E + "\\");
+                string[] mine = OwnRows(); int typing = s.CursorY - s.Top, first = typing - RowsAbove(width); if (typing - first != mine.Length) mine = new string[0];
+                var open = new Dictionary<int, int>(); uint n;     // start and end of a free place -> the row it began in
+                for (int y = 0; y <= high; y++)
+                {
+                    var free = new HashSet<int>(); bool cut = top + y == first || top + y == typing + 1;
+                    if (y < high)
+                    {
+                        var c = new StringBuilder(cols + 1); var a = new ushort[cols]; int at = s.Left + left | s.Top + top + y << 16; var busy = new bool[cols + 1]; busy[cols] = true;
+                        if (!ReadConsoleOutputCharacter(h, c, (uint)cols, at, out n) || !ReadConsoleOutputAttribute(h, a, (uint)cols, at, out n)) return;
+                        int k = top + y - first; var own = k >= 0 && k < mine.Length ? Cells(mine[k]) : null;
+                        for (int x = 0; x < cols; x++) busy[x] = x < c.Length && c[x] != ' ' && c[x] != '\0' || (a[x] & 0xF0) != 0 || own != null && left + x < own.Count && own[left + x] != " ";
+                        for (int x = 0, from = 0; x <= cols; x++) if (busy[x])
+                        {
+                            int b = from > 0 ? from + 1 : 0, e = x < cols ? x - 1 : x; if (e - b >= (from > 0 && x < cols ? 12 : 3)) free.Add(b << 12 | e); from = x + 1;     // one column of air next to text
+                        }
+                    }
+                    foreach (int f in open.Keys.ToArray()) if (cut || !free.Contains(f))
+                    {
+                        int b = f >> 12, e = f & 4095, r = open[f], px = b * pw / cols, py = r * ph / high; open.Remove(f);
+                        t.Append(E + "[" + (top + r + 1) + ";" + (left + b + 1) + "H" + E + "_Ga=p," + id + ",C=1,c=" + (e - b) + ",r=" + (y - r) + ",x=" + px + ",y=" + py + ",w=" + Math.Max(1, e * pw / cols - px) + ",h=" + Math.Max(1, y * ph / high - py) + E + "\\");
+                    }
+                    foreach (int f in free) if (!open.ContainsKey(f)) open[f] = y;
+                }
+                t.Append(E + "8"); uint mode; GetConsoleMode(h, out mode); if ((mode & 4) == 0) SetConsoleMode(h, mode | 5);
+                string all = t.ToString(); for (int i = 0; i < all.Length; i += 16000) { string p = all.Substring(i, Math.Min(16000, all.Length - i)); WriteConsole(h, p, (uint)p.Length, out n, IntPtr.Zero); }
+                if ((mode & 4) == 0) SetConsoleMode(h, mode);
+            }
+        }
+    }
+    static string[] OwnRows() { return drawn ?? new string[0]; }
+
+    // VS Code: the theme's picture lies over the rows and writing over it takes it away, so only the signs that changed are written there
+    static readonly bool code = Environment.GetEnvironmentVariable("TERM_PROGRAM") == "vscode";
+    static string Changes(string[] a, string[] b)
+    {
+        var t = new StringBuilder();
+        for (int i = 0; i < b.Length; i++)
+        {
+            if (i > 0) t.Append(E + "[1B"); if (a[i] == b[i]) continue;
+            var x = Cells(a[i]); var y = Cells(b[i]); if (x == null || y == null) { t.Append("\r" + b[i] + E + "[0m" + E + "[K"); continue; }
+            for (int k = 0; k < Math.Max(x.Count, y.Count); k++) { string c = k < y.Count ? y[k] : " "; if (k >= x.Count || x[k] != c) t.Append(E + "[" + (k + 1) + "G" + c + E + "[0m"); }
+        }
+        return t.ToString();
+    }
+    // One entry for each column: its colours and its sign. Nothing when a sign takes more than one column.
+    static List<string> Cells(string t)
+    {
+        var l = new List<string>(); string ink = "", back = "", bold = "", line = "";
+        for (int i = 0; i < t.Length; i++)
+        {
+            char c = t[i]; if (c != '\x1b') { if (c < ' ' || c >= 0x300 && c < 0x370 || c >= 0x1100 && c < 0x2000 || c >= 0x2E80 && (c < 0xE000 || c > 0xF8FF)) return null; l.Add(ink + back + bold + line + c); continue; }
+            var m = Regex.Match(t.Substring(i), @"^\x1b\[([\d;]*)m"); if (!m.Success) return null; i += m.Length - 1; string[] p = m.Groups[1].Value.Split(';');
+            for (int k = 0; k < p.Length; k++)
+            {
+                if (p[k] == "" || p[k] == "0") ink = back = bold = line = "";
+                else if (p[k] == "1") bold = E + "[1m"; else if (p[k] == "22") bold = ""; else if (p[k] == "9") line = E + "[9m"; else if (p[k] == "29") line = "";
+                else if (p[k] == "39") ink = ""; else if (p[k] == "49") back = "";
+                else if ((p[k] == "38" || p[k] == "48") && k + 4 < p.Length && p[k + 1] == "2") { string v = E + "[" + string.Join(";", p, k, 5) + "m"; if (p[k] == "38") ink = v; else back = v; k += 4; }
+                else return null;
+            }
+        }
+        return l;
+    }
+
+    static string[] drawn;
     static void Redraw()
     {
         try
@@ -245,7 +326,8 @@ public static class Monolith
                 if (RowsAbove(w + 1) != lines) { hideNote = true; try { Build(w); } finally { hideNote = false; } }
                 if (RowsAbove(w + 1) != lines) { lens.Clear(); lens.AddRange(before); return; }   // would need more or fewer rows: wait for the next prompt
                 uint mode; GetConsoleMode(h, out mode); if ((mode & 4) == 0) SetConsoleMode(h, mode | 5);
-                string t = E + "7" + E + "[" + lines + "A\r" + string.Join(E + "[0m" + E + "[K\r\n", rows) + E + "[0m" + E + "[K" + E + "8";
+                string[] was = drawn, now = drawn = rows.ToArray();
+                string t = E + "7" + E + "[" + lines + "A\r" + (code && was != null && was.Length == now.Length && lines == now.Length ? Changes(was, now) : string.Join(E + "[0m" + E + "[K\r\n", now) + E + "[0m" + E + "[K") + E + "8";
                 WriteConsole(h, t, (uint)t.Length, out n, IntPtr.Zero); if ((mode & 4) == 0) SetConsoleMode(h, mode);
             }
         }
@@ -261,6 +343,7 @@ public static class Monolith
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string n, uint a, uint s, IntPtr x, uint c, uint f, IntPtr t);
     [DllImport("kernel32.dll")] static extern bool GetConsoleScreenBufferInfo(Microsoft.Win32.SafeHandles.SafeFileHandle h, out ScreenInfo s);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool ReadConsoleOutputCharacter(Microsoft.Win32.SafeHandles.SafeFileHandle h, StringBuilder b, uint n, int xy, out uint r);
+    [DllImport("kernel32.dll")] static extern bool ReadConsoleOutputAttribute(Microsoft.Win32.SafeHandles.SafeFileHandle h, [Out] ushort[] b, uint n, int xy, out uint r);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool WriteConsole(Microsoft.Win32.SafeHandles.SafeFileHandle h, string t, uint n, out uint w, IntPtr r);
     [DllImport("kernel32.dll")] static extern bool GetConsoleMode(Microsoft.Win32.SafeHandles.SafeFileHandle h, out uint m);
     [DllImport("kernel32.dll")] static extern bool SetConsoleMode(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint m);

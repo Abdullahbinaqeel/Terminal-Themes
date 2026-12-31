@@ -20,7 +20,7 @@ def card(g,n):
       f'<button class="shot" aria-label="See {n} larger"><img src="screenshots/{n}.webp" width="{w}" height="{h}" alt="{n}: {about}" loading="lazy"></button>'
       f'<h2>{n}</h2><p>{about}</p><button class="use" data-c="theme use {n}"><span>theme use {n}</span><span class="dots" aria-hidden="true">{dots}</span></button></article>')
 chips=''.join(f'<button data-g="{g}" aria-pressed="false">{t}</button>' for g,t,_ in GROUPS)
-COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them in your browser'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
+COMMANDS='\n'.join(f'<div><dt>{c}</dt><dd>{t}</dd></div>' for c,t in [('theme list','Every theme, by group'),('theme gallery','See them on this page'),('theme use &lt;name&gt;','Set a theme'),('theme random','Set a surprise one'),
  ('theme back','Return to the theme before'),('theme off','Bring your own look back'),('theme save &lt;name&gt;','Keep your own changes as a new theme (Windows)'),('theme claude off','Leave Claude Code alone'),('theme update','Get the newest version'),('theme uninstall','Remove everything')])
 cmd=lambda c:f'<button class="cmd" data-c="{e(c)}"><span>{e(c)}</span></button>'
 FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
@@ -35,6 +35,7 @@ FIXES='\n'.join(f'<details><summary>{q}</summary>{a}</details>' for q,a in [
  ('Linux: there is no background picture','<p>GNOME Terminal, Ptyxis and Alacritty cannot show one. Ghostty, kitty, Konsole and Xfce Terminal can.</p>'),
  ('Linux: &ldquo;theme&rdquo; is not found','<p>Open a new tab. The prompt needs bash 5 or newer, or zsh.</p>'),
  ('Claude Code did not change','<p>Close it and start it again.</p>'),
+ ('VS Code: how do I get the theme there?','<p>Open a new terminal in VS Code. The theme&rsquo;s picture fills its right side, in the theme&rsquo;s colours. This came with version 1.3.0, so run <b>theme update</b> if you don&rsquo;t see it. A very low or narrow panel shows no picture.</p>'),
  ('How do I update?','<p>Run <b>theme update</b>. It came with version 1.2.0, so if you have an older one, run this once. Your theme stays. Please do: older versions could run a program hidden in a folder&rsquo;s git settings when you opened that folder.</p>'+cmd('npx terminal-themes@latest')),
  ('I want everything back as it was','<p>This brings your own look back. To remove the themes too, use <b>theme uninstall</b>.</p>'+cmd('theme off'))])
 page=f'''<!DOCTYPE html>

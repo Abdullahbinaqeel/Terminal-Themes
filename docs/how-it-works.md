@@ -61,3 +61,20 @@ Everything is in `~/.terminal-themes`. One marked block at the end of `~/.bashrc
 | Claude Code | `theme` and `statusLine`, as on Windows. |
 
 The prompt is drawn by the same `mac/draw.js` as on a Mac. `linux/load.bash` connects it to bash, `linux/look.js` colours the terminals.
+
+## In VS Code
+
+VS Code's terminal has no background picture, but it can show pictures in the text once `terminal.integrated.enableImages` is on. `vscode.js` adds that line to the settings of VS Code, Insiders, VSCodium, Cursor and Windsurf when they are there, and `theme off` removes it. If you set it yourself, your choice stays.
+
+The right side of the terminal gets the theme's picture with every prompt, as high as the panel and at most 60% as wide. There are two ways, because VS Code can only put a picture over the text, not behind it:
+
+- **Windows:** the helper reads which places hold text and puts the picture (`full.png`, full colours) only on the free ones.
+- **Mac and Linux:** a shell can't read the screen. So `wide.png` is see-through, never stronger than half, and lies over the text, which stays readable. Depending on the screen scaling you may see faint lines in it, because VS Code draws each row a little over the next.
+
+Both use the kitty graphics protocol, which VS Code has since version 1.110. Older versions only show the small picture. VS Code drops a picture when its last row is erased, and paints grey where the rest of it was. So it is put there in pieces: on Windows none reaches across the start of the prompt, on Mac and Linux each row is a piece of its own. The last row of the screen stays empty.
+
+New text takes away the part it is written on until the next prompt. On Windows the live readings therefore write only the signs that changed.
+
+`themes/<name>/small.png` is a part of the theme's own picture. `small.txt` says how many columns it takes, how many rows a tab needs for it, and the theme's colours. The prompt prints both once in a new tab, when `TERM_PROGRAM` is `vscode`. The colours only count for that tab.
+
+After a change to a theme's picture, run `python source/small.py`.

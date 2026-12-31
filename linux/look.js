@@ -179,7 +179,7 @@ function use(t, dir, state) {
   if (env.TERM_PROGRAM === 'ghostty') notes.push('Press Ctrl+Shift+, to let Ghostty read it.')
   if (!state.told) {      // once
     state.told = true; const wsl = /microsoft/i.test(get('/proc/version'))
-    if (done.length) notes.push('Coloured: ' + done.join(', ') + '.'); else notes.push(wsl ? 'The prompt is ready. For the colours and pictures, run  npx terminal-themes  in Windows too.' : 'No terminal that can be coloured was found here, so only the prompt changes.')
+    if (done.length) notes.push('Coloured: ' + done.join(', ') + '.'); else if (env.TERM_PROGRAM !== 'vscode') notes.push(wsl ? 'The prompt is ready. For the colours and pictures, run  npx terminal-themes  in Windows too.' : 'No terminal that can be coloured was found here, so only the prompt changes.')
     const plain = done.filter(n => /GNOME|Ptyxis|Alacritty/.test(n)); if (plain.length) notes.push(`${plain.join(' and ')} cannot show pictures. For those use Ghostty, kitty, Konsole or Xfce Terminal.`)
   }
   return notes

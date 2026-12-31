@@ -34,6 +34,9 @@ Update Windows Terminal. It comes with the font the themes use, Cascadia Mono.
 **Claude Code did not change**
 Restart it. It needs `node` to draw the status line.
 
+**VS Code shows no picture**
+It came with version 1.3.0: run `theme update`, then open a new terminal. The big one needs VS Code 1.110 or newer. The panel must be at least 8 rows high and 60 columns wide (11 rows for the small picture on the left). In VS Code's settings, `terminal.integrated.enableImages` must be on. The switcher does that, unless you turned it off yourself. If you use bash or zsh in VS Code on Windows, only the PowerShell terminal has the theme.
+
 **`theme update` says "Unknown command"**
 You have a version before 1.2.0. Run `npx terminal-themes@latest` once, then `theme update` works.
 

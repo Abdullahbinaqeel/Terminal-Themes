@@ -1,4 +1,4 @@
-# Installs the themes on Linux, uses them in bash, zsh and seven terminals, and keeps pictures of the result.
+# Installs the themes on Linux, uses them in bash, zsh, seven terminals and VS Code, and keeps pictures of the result.
 name: Linux
 on:
   push: { branches: [linux] }
@@ -63,3 +63,20 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: terminals-ptyxis, path: out, retention-days: 7 }
+  vscode:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -qq update; sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y xvfb openbox dbus-x11 zsh fonts-dejavu libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 libsecret-1-0 libxkbfile1 > /dev/null
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash source/vscode-test.sh
+      - if: runner.os == 'macOS'
+        run: bash source/vscode-test.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "vscode-${{ matrix.os }}", path: out, retention-days: 7 }
