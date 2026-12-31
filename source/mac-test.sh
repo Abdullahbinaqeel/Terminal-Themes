@@ -51,8 +51,10 @@ fi
 if [ "$PART" != terminal ]; then
 # iTerm2 and Ghostty
 node ~/.terminal-themes/theme.js use koi; defaults write com.googlecode.iterm2 SUEnableAutomaticChecks -bool false; defaults write com.googlecode.iterm2 NoSyncTipsDisabled -bool true
-for a in iTerm Ghostty; do for t in koi mochi; do node ~/.terminal-themes/theme.js use $t; queue; (open -a $a "$PWD" &) ; sleep 13; shot "$a-$t"; pkill -x $a; pkill -x iTerm2; pkill -ix ghostty; sleep 2; done; done
+defaults write com.googlecode.iterm2 NSQuitAlwaysKeepsWindows -bool false
+for a in iTerm Ghostty; do for t in koi mochi rose; do node ~/.terminal-themes/theme.js use $t; queue; (open -a /Applications/$a.app "$PWD" &) ; sleep 14; ok "$a runs" "pgrep -qix 'iTerm2|ghostty'"; shot "$a-$t"
+  [ $t = rose ] && { node ~/.terminal-themes/theme.js use orbit; sleep 4; shot "$a-live"; }; pkill -x iTerm2; pkill -f iTermServer; pkill -ix ghostty; sleep 2; done; done
 /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config; ok "Ghostty config" "[ $? = 0 ]"
 fi
-node ~/.terminal-themes/mac/install.js uninstall; ok "uninstall" "[ ! -e ~/.terminal-themes ] && cmp -s ~/.zshrc /tmp/rc"
+node ~/.terminal-themes/mac/install.js uninstall; ok "iTerm default back" "! defaults read com.googlecode.iterm2 'Default Bookmark Guid' 2>/dev/null | grep -q terminal-themes"; ok "uninstall" "[ ! -e ~/.terminal-themes ] && cmp -s ~/.zshrc /tmp/rc"
 echo "$bad problems"; [ $bad = 0 ]

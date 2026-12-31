@@ -6,7 +6,7 @@ try { d = JSON.parse(fs.readFileSync(0, 'utf8')) } catch {}
 const rgb = hex => [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)).join(';')
 const c = (hex, t) => `\x1b[38;2;${rgb(hex)}m${t}\x1b[39m`
 // These terminals draw the rounded ends themselves; elsewhere use plain text
-const round = true && (process.env.WT_SESSION || /^(vscode|iTerm\.app|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || ''))
+const round = true && (process.env.WT_SESSION || process.env.ITERM_PROFILE === 'Terminal Themes' || /^(vscode|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || ''))
 const FILL = '1C0808', OFF = '451414', RAIL = '732121', DIM = 'C87979', BAR = (n,k,low,c)=>c(low||'FFA8A8','▔'.repeat(Math.min(k,Math.round(n*.8))))+c('C23838','▔'.repeat(Math.max(0,k-Math.round(n*.8))))+c(OFF,'▔'.repeat(n-k))
 const capsule = t => round ? `\x1b[38;2;${rgb(FILL)}m\ue0b6\x1b[48;2;${rgb(FILL)}m${t}\x1b[49m\x1b[38;2;${rgb(FILL)}m\ue0b4\x1b[39m` : t
 const cwd = d.workspace?.current_dir || d.cwd || process.cwd()

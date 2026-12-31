@@ -143,7 +143,7 @@ const near = (r, g, b) => {
 }
 const app = env.TERM_PROGRAM || '', full = /truecolor|24bit/i.test(env.COLORTERM || '') || (app === 'Apple_Terminal' && Number(env.TERM_PROGRAM_VERSION) >= 464)      // Terminal knows all colours since macOS 26
    || /^(iTerm\.app|ghostty|vscode|WezTerm|WarpTerminal|Hyper)$/.test(app) || /kitty|ghostty|direct/.test(env.TERM || '')
-const round = /^(iTerm\.app|ghostty|vscode|WezTerm)$/.test(app) || /kitty|ghostty/.test(env.TERM || '')
+const round = /^(ghostty|vscode|WezTerm)$/.test(app) || env.ITERM_PROFILE === 'Terminal Themes' || /kitty|ghostty/.test(env.TERM || '')
 function suit(t, isFull = full, isRound = round) {
   if (!isRound) t = t.replace(/\x1b\[38;2;([\d;]+)m[\uE0B6\uE0B4]/g, '\x1b[48;2;$1m \x1b[49m')
   return isFull ? t : t.replace(/([34])8;2;(\d+);(\d+);(\d+)/g, (m, k, r, g, b) => `${k}8;5;${near(+r, +g, +b)}`)

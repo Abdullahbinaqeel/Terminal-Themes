@@ -42,7 +42,7 @@ Everything is in `~/.terminal-themes`, and one marked block at the end of `~/.zs
 | Where | What a switch changes |
 | --- | --- |
 | Terminal | Adds a profile called "Terminal Themes <name>" and makes it the default. Your profiles stay. |
-| iTerm2 | Writes one dynamic profile, "Terminal Themes", and new tabs switch to it. Your default profile stays. |
+| iTerm2 | Writes one dynamic profile, "Terminal Themes", and makes it the default. Your profiles stay. |
 | Ghostty | Adds one marked line to your config that loads `~/.terminal-themes/ghostty.conf`. |
 | Claude Code | `theme` and `statusLine`, as on Windows. |
 

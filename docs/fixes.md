@@ -48,5 +48,8 @@ Press Cmd+Shift+, so it reads its settings again. Background pictures need Ghost
 **The prompt comes from Oh My Zsh, Starship or Powerlevel10k**
 Only one prompt can be active, and the one that loads last wins. Move the `terminal-themes` block to the end of `~/.zshrc`.
 
+**iTerm2 kept its old colours**
+Quit it and open it again. This is only needed after the first theme.
+
 **macOS asks whether one app may control Terminal**
 Say yes, or run `theme use` inside Terminal itself. Terminal takes its colours only this way.

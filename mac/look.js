@@ -9,9 +9,10 @@ const has = { iterm: () => app('iTerm.app') || fs.existsSync(path.join(support, 
 
 // --- iTerm2: a dynamic profile, a file iTerm2 watches by itself ---
 const part = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255); return { 'Red Component': r, 'Green Component': g, 'Blue Component': b, 'Alpha Component': 1, 'Color Space': 'sRGB' } }
-function itermProfile(t, picture) {
+const itermKey = (...a) => { const r = spawnSync('/usr/bin/defaults', [a[0], 'com.googlecode.iterm2', 'Default Bookmark Guid', ...a.slice(1)], { encoding: 'utf8' }); return r.status === 0 ? (r.stdout || '').trim() : '' }
+function itermProfile(t, picture, parent) {
   const s = t.terminal.scheme, p = {
-    Name: NAME, Guid: 'terminal-themes', 'Background Color': part(s.background), 'Foreground Color': part(s.foreground), 'Bold Color': part(s.foreground), 'Use Bright Bold': false, 'Brighten Bold Text': false,
+    Name: NAME, Guid: 'terminal-themes', ...(parent && { 'Dynamic Profile Parent GUID': parent }), 'Background Color': part(s.background), 'Foreground Color': part(s.foreground), 'Bold Color': part(s.foreground), 'Use Bright Bold': false, 'Brighten Bold Text': false,
     'Cursor Color': part(s.cursorColor), 'Cursor Text Color': part(s.background), 'Selection Color': part(s.selectionBackground), 'Selected Text Color': part(s.foreground), 'Use Selected Text Color': true, 'Link Color': part(s.cursorColor),
     'Use Separate Colors for Light and Dark Mode': false, 'Tab Color': part(s.background), 'Use Tab Color': true, 'Minimum Contrast': 0, 'Smart Cursor Color': false, 'Cursor Guide Color': part(s.selectionBackground), 'Badge Color': part(s.brightBlack),
     'Normal Font': 'Menlo-Regular 13', 'Use Non-ASCII Font': false, 'Vertical Spacing': 1.1, 'Horizontal Spacing': 1, 'Draw Powerline Glyphs': true, 'Cursor Type': 1, Transparency: 0, Blur: false,
@@ -42,7 +43,12 @@ function terminal(...args) {
 
 function use(t, dir, state) {
   const picture = t.background && path.join(dir, t.background), notes = []
-  if (has.iterm()) { fs.mkdirSync(path.dirname(itermFile), { recursive: true }); fs.writeFileSync(itermFile, JSON.stringify(itermProfile(t, picture), null, 2) + '\n') }
+  if (has.iterm()) {      // our profile becomes the default one; yours is remembered and stays its parent
+    const now = itermKey('read'); if (!state.original.iterm) state.original.iterm = { guid: now === 'terminal-themes' ? '' : now }
+    fs.mkdirSync(path.dirname(itermFile), { recursive: true }); fs.writeFileSync(itermFile, JSON.stringify(itermProfile(t, picture, state.original.iterm.guid), null, 2) + '\n')
+    if (now !== 'terminal-themes') itermKey('write', '-string', 'terminal-themes')
+    if (process.env.TERM_PROGRAM === 'iTerm.app' && process.env.ITERM_PROFILE !== NAME) notes.push('Quit iTerm2 and open it again to see the colours. Only needed this once.')
+  }
   if (has.ghostty()) { fs.writeFileSync(ghosttyConf, ghosttyText(t, picture)); ghosttyLink(true); if (process.env.TERM_PROGRAM === 'ghostty') notes.push('Press Cmd+Shift+, to let Ghostty read it.') }
   if (process.env.TERM_PROGRAM === 'Apple_Terminal') {      // only from inside Terminal, so no other app has to ask for permission
     const r = terminal('use', path.join(dir, 'theme.json'), picture || '', t.name)
@@ -53,6 +59,7 @@ function use(t, dir, state) {
 }
 function off(original) {
   if (fs.existsSync(itermFile)) fs.unlinkSync(itermFile)
+  if (original.iterm) { if (original.iterm.guid) itermKey('write', '-string', original.iterm.guid); else itermKey('delete') }
   if (fs.existsSync(ghosttyConf)) { ghosttyLink(false); fs.unlinkSync(ghosttyConf) }
   if (original.terminal) { terminal('off', original.terminal.default || 'Basic', original.terminal.startup || 'Basic'); try { fs.unlinkSync(applied) } catch {} }
 }

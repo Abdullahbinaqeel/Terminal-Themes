@@ -12,21 +12,11 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1      # the prompt shows its name itself
 
 theme() {
   if [[ $1 == uninstall ]]; then
-    "$_tt_node" "$_tt_root/mac/install.js" uninstall || return; _tt_iterm off
+    "$_tt_node" "$_tt_root/mac/install.js" uninstall || return
     add-zsh-hook -d precmd _tt_precmd; add-zsh-hook -d preexec _tt_preexec; _tt_stop; PROMPT=$_tt_own RPROMPT=$_tt_own_right; unfunction theme; return
   fi
-  "$_tt_node" "$_tt_root/theme.js" "$@" || return
-  case $1 in (use|random|back) _tt_iterm on;; (off) _tt_iterm off;; esac
+  "$_tt_node" "$_tt_root/theme.js" "$@"
 }
-# iTerm2: this tab follows the theme, your own profiles stay as they are
-_tt_iterm() {
-  [[ $TERM_PROGRAM == iTerm.app ]] || return 0
-  if [[ $1 == on && -s $_tt_root/current.txt ]]; then
-    (( $# > 1 )) || sleep 1      # iTerm2 needs a moment to notice a new profile
-    printf '\e]1337;SetProfile=%s\a' 'Terminal Themes'
-  elif [[ $1 == off ]]; then printf '\e]1337;SetProfile=%s\a' "${ITERM_PROFILE:-Default}"; fi
-}
-
 _tt_stop() {
   [[ -n $_tt_in ]] || return 0
   zle -F $_tt_in 2>/dev/null; exec {_tt_in}<&- {_tt_out}>&-; _tt_in= _tt_out=
@@ -35,9 +25,9 @@ _tt_start() {
   setopt local_options no_monitor no_notify no_bg_nice
   _tt_stop
   # In a session of its own, so Ctrl+C doesn't reach it and closing a window doesn't ask about it. It ends with this shell.
-  coproc /usr/bin/perl -MPOSIX=setsid -e 'setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null; disown
+  coproc /usr/bin/perl -MPOSIX=setsid -e 'setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null; disown 2>/dev/null
   exec {_tt_in}<&p {_tt_out}>&p
-  coproc :; disown      # lets go of the pipes, so your own coproc still works
+  coproc :; disown 2>/dev/null      # lets go of the pipes, so your own coproc still works
   zle -F $_tt_in _tt_fresh
 }
 _tt_read() { IFS= read -r -t ${1:-2} -d $_tt_end -u $_tt_in REPLY 2>/dev/null }
@@ -87,7 +77,6 @@ add-zle-hook-widget line-finish _tt_finish; add-zsh-hook precmd _tt_precmd; add-
 (( ${+functions[command_not_found_handler]} )) || command_not_found_handler() { print -ru2 -- $'  \e[41;97m command not found \e[0m\n   '"'$1' is not a command, script or program on this Mac."; return 127 }
 
 [[ -s $_tt_root/current.txt ]] && {
-  _tt_iterm on now
   # Terminal: a theme chosen in another app is taken over by the next tab here
   [[ $TERM_PROGRAM == Apple_Terminal && "$(<$_tt_root/current.txt)" != "$(cat $_tt_root/terminal.txt 2>/dev/null)" ]] && "$_tt_node" "$_tt_root/theme.js" sync
 }

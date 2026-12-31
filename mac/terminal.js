@@ -22,7 +22,7 @@ function run([what, a, b, name]) {
     for (const k in KEYS) set(k, colour(s[KEYS[k]]))
     set('name', $(profile)); set('type', $('Window Settings')); set('ProfileCurrentVersion', $(2.07)); set('Font', pack($.NSFont.fontWithNameSize('Menlo-Regular', 13)))
     set('FontAntialias', $(true)); set('FontHeightSpacing', $(1.1)); set('FontWidthSpacing', $(1)); set('CursorType', $(2)); set('CursorBlink', $(false)); set('UseBrightBold', $(false)); set('columnCount', $(120)); set('rowCount', $(32)); set('shellExitAction', $(1)); set('ShowWindowSettingsNameInTitle', $(false))
-    if (b) { const mark = $.NSURL.fileURLWithPath(b).bookmarkDataWithOptionsIncludingResourceValuesForKeysRelativeToURLError(0, $(), $(), null); if (mark.js !== undefined || !mark.isNil()) set('BackgroundImageBookmark', mark) }
+    if (b) set('BackgroundImagePath', $(b))      // Terminal turns this into its own kind of link; a ready-made one it calls corrupt
     const file = a.replace(/[^/]*$/, '') + profile + '.terminal'; p.writeToFileAtomically(file, true)
     // Terminal takes a profile in by opening it, which also opens a window; that window is closed again
     const old = T.windows.id(); $.NSWorkspace.sharedWorkspace.openURL($.NSURL.fileURLWithPath(file))
