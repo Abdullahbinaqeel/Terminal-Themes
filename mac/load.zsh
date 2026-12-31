@@ -24,8 +24,8 @@ _tt_stop() {
 _tt_start() {
   setopt local_options no_monitor no_notify no_bg_nice
   _tt_stop
-  # In a session of its own, so Ctrl+C doesn't reach it and closing a window doesn't ask about it. It ends with this shell.
-  coproc /usr/bin/perl -MPOSIX=setsid -e 'setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null; disown 2>/dev/null
+  # On its own, no longer a child of this shell, so Ctrl+C doesn't reach it and closing a window doesn't ask about it. It ends with this shell.
+  coproc /usr/bin/perl -MPOSIX=setsid -e 'fork and exit; setsid(); exec @ARGV' "$_tt_node" "$_tt_root/mac/draw.js" serve $$ 2>/dev/null; disown 2>/dev/null
   exec {_tt_in}<&p {_tt_out}>&p
   coproc :; disown 2>/dev/null      # lets go of the pipes, so your own coproc still works
   zle -F $_tt_in _tt_fresh
