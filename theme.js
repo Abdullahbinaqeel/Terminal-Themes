@@ -144,7 +144,7 @@ function main([cmd = 'help', name]) {
   }
   if (cmd === 'gallery') {
     const page = path.join(root, 'Themes.html'); if (!fs.existsSync(page)) die('The gallery is missing: ' + page)
-    require('child_process').spawn(system === 'darwin' ? 'open' : look ? 'xdg-open' : 'explorer.exe', [page], { detached: true, stdio: 'ignore' }).on('error', () => console.log('  Open it yourself: ' + page)).unref(); return console.log('  Opened in your browser.')
+    require('child_process').spawn(system === 'darwin' ? 'open' : look ? 'xdg-open' : path.join(env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [page], { detached: true, stdio: 'ignore' }).on('error', () => console.log('  Open it yourself: ' + page)).unref(); return console.log('  Opened in your browser.')
   }
   if (cmd === 'use') {
     if (!name) die('Which one? For example: theme use lily. See them with: theme list')

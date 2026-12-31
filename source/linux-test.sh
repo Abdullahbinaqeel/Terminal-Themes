@@ -9,7 +9,7 @@ install() { (cd /tmp && npx --yes --package "$tgz" terminal-themes koi); ok "npx
 uninstall() { node $T/mac/install.js uninstall; ok "uninstall" "[ ! -e $T ] && cmp -s ~/.bashrc /tmp/rc && cmp -s ~/.zshrc /tmp/rc"; ok "Claude back" "grep -q '\"dark\"' ~/.claude/settings.json"; }
 
 if [ "$PART" = shell ]; then
-install; ok "every status bar" "node source/bars.js"
+install; ok "every status bar" "node source/bars.js"; ok "attacks run nothing" "node source/attacks.js"
 cat > /tmp/tab.exp <<'X'
 set timeout 15; set env(TERM) xterm-256color; set env(COLORTERM) truecolor; set stty_init "rows 40 columns 110"; set sh $env(SH)
 spawn $sh -i; log_file -noappend $env(OUT)/tab-$sh.txt; sleep 3

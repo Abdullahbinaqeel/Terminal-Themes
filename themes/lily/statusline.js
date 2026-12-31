@@ -8,7 +8,7 @@ const c = (hex, t) => `\x1b[38;2;${rgb(hex)}m${t}\x1b[39m`
 const round = !!process.env.WT_SESSION || process.env.ITERM_PROFILE === 'Terminal Themes' || /^(vscode|ghostty|WezTerm)$/.test(process.env.TERM_PROGRAM || '') || /kitty|ghostty/.test(process.env.TERM || '')
 const FILL = '181326'
 const capsule = t => round ? `\x1b[38;2;${rgb(FILL)}m\ue0b6\x1b[48;2;${rgb(FILL)}m${t}\x1b[49m\x1b[38;2;${rgb(FILL)}m\ue0b4\x1b[39m` : t
-const cwd = d.workspace?.current_dir || d.cwd || process.cwd()
+const cwd = d.workspace?.current_dir || d.cwd || process.cwd(), clean = t => t.replace(/[\x00-\x1f\x7f-\x9f]/g, '?')      // names may hold codes that steer the terminal
 
 function branch(dir) {
   for (;;) {
@@ -16,7 +16,7 @@ function branch(dir) {
       let git = path.join(dir, '.git')
       if (fs.statSync(git).isFile()) git = path.resolve(dir, fs.readFileSync(git, 'utf8').replace(/^gitdir:\s*/, '').trim())
       const head = fs.readFileSync(path.join(git, 'HEAD'), 'utf8').trim()
-      return head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7)
+      return clean(head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7))
     } catch {}
     const up = path.dirname(dir)
     if (up === dir) return ''
@@ -24,13 +24,34 @@ function branch(dir) {
   }
 }
 
+// git by its full path: Windows would otherwise start a git.exe that lies in the folder itself
+const gitExe = (process.env.PATH || '').split(path.delimiter).map(p => p.replace(/"/g, '')).filter(p => path.isAbsolute(p)).map(p => path.join(p, process.platform === 'win32' ? 'git.exe' : 'git')).find(f => fs.existsSync(f))
+const GIT = ['-c', 'core.fsmonitor=false', '-c', 'safe.bareRepository=explicit', '--no-optional-locks', 'status', '--porcelain', '-b', '--ignore-submodules=dirty'], gitEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1' }
+// The settings inside a folder can name programs that "git status" would run. Such a folder gets no count of changes, so opening it never runs anything.
+function gitSafe(d) {
+  let found = false
+  try {      // every level up to the top, because git skips a .git that is not complete
+    for (; ; d = path.dirname(d)) {
+      let g = path.join(d, '.git')
+      if (fs.existsSync(g)) {
+        if (fs.statSync(g).isFile()) g = path.resolve(d, fs.readFileSync(g, 'utf8').trim().replace(/^gitdir:\s*/, ''))
+        const common = path.join(g, 'commondir'), main = fs.existsSync(common) ? path.resolve(g, fs.readFileSync(common, 'utf8').trim()) : g
+        if ([path.join(main, 'config'), path.join(g, 'config.worktree')].some(f => fs.existsSync(f) && /\[\s*(filter|include)/i.test(fs.readFileSync(f, 'utf8')))) return false
+        found = true
+      }
+      if (fs.existsSync(path.join(d, 'HEAD')) && fs.existsSync(path.join(d, 'objects'))) return false
+      if (path.dirname(d) === d) return found
+    }
+  } catch { return false }
+}
+
 const cut = cwd.replace(/[\\/]+$/, '').search(/[^\\/]*$/)
-const parts = [capsule(c('B0A5CB', cwd.slice(0, cut)) + '\x1b[1m' + c('FFFFFF', cwd.slice(cut)) + '\x1b[22m')]
+const parts = [capsule(c('B0A5CB', clean(cwd.slice(0, cut))) + '\x1b[1m' + c('FFFFFF', clean(cwd.slice(cut))) + '\x1b[22m')]
 const b = branch(cwd)
 if (b) {
   let note = []
-  try {
-    const out = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain', '-b'], { cwd, timeout: 1500, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 1 << 25 }).split('\n').filter(Boolean)
+  if (gitExe && gitSafe(cwd)) try {
+    const out = execFileSync(gitExe, GIT, { cwd, env: gitEnv, timeout: 1500, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 1 << 25 }).split('\n').filter(Boolean)
     if (out.length > 1) note.push(`${out.length - 1} changed`)
     const push = /ahead (\d+)/.exec(out[0]), pull = /behind (\d+)/.exec(out[0])
     if (push) note.push(`${push[1]} to push`)

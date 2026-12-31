@@ -133,10 +133,30 @@ function branchOf(d) {
 }
 // Without Apple's developer tools /usr/bin/git only opens an install window, so it is left alone then
 let gitWorks; const canGit = () => gitWorks ??= !mac || (env.PATH || '').split(':').some(p => p !== '/usr/bin' && fs.existsSync(path.join(p, 'git'))) || (() => { try { execFileSync('/usr/bin/xcode-select', ['-p'], { stdio: 'ignore' }); return true } catch { return false } })()
+// git by its full path: Windows would otherwise start a git.exe that lies in the folder itself
+const gitExe = (process.env.PATH || '').split(path.delimiter).map(p => p.replace(/"/g, '')).filter(p => path.isAbsolute(p)).map(p => path.join(p, process.platform === 'win32' ? 'git.exe' : 'git')).find(f => fs.existsSync(f))
+const GIT = ['-c', 'core.fsmonitor=false', '-c', 'safe.bareRepository=explicit', '--no-optional-locks', 'status', '--porcelain', '-b', '--ignore-submodules=dirty'], gitEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1' }
+// The settings inside a folder can name programs that "git status" would run. Such a folder gets no count of changes, so opening it never runs anything.
+function gitSafe(d) {
+  let found = false
+  try {      // every level up to the top, because git skips a .git that is not complete
+    for (; ; d = path.dirname(d)) {
+      let g = path.join(d, '.git')
+      if (fs.existsSync(g)) {
+        if (fs.statSync(g).isFile()) g = path.resolve(d, fs.readFileSync(g, 'utf8').trim().replace(/^gitdir:\s*/, ''))
+        const common = path.join(g, 'commondir'), main = fs.existsSync(common) ? path.resolve(g, fs.readFileSync(common, 'utf8').trim()) : g
+        if ([path.join(main, 'config'), path.join(g, 'config.worktree')].some(f => fs.existsSync(f) && /\[\s*(filter|include)/i.test(fs.readFileSync(f, 'utf8')))) return false
+        found = true
+      }
+      if (fs.existsSync(path.join(d, 'HEAD')) && fs.existsSync(path.join(d, 'objects'))) return false
+      if (path.dirname(d) === d) return found
+    }
+  } catch { return false }
+}
 let gitNow
 function startGit(d, done, end = () => {}) {
-  if (gitNow) gitNow.kill(); if (!canGit()) return end()
-  const p = gitNow = execFile('git', ['--no-optional-locks', 'status', '--porcelain', '-b'], { cwd: d, maxBuffer: 1 << 26, windowsHide: true }, (e, out) => {
+  if (gitNow) gitNow.kill(); if (!gitExe || !canGit() || !gitSafe(d)) return end()
+  const p = gitNow = execFile(gitExe, GIT, { cwd: d, env: gitEnv, maxBuffer: 1 << 26, windowsHide: true }, (e, out) => {
     if (gitNow !== p) return; gitNow = undefined; if (e) return end()
     const lines = out.split('\n').filter(Boolean), n = [], up = /ahead (\d+)/.exec(lines[0]), down = /behind (\d+)/.exec(lines[0])
     if (lines.length > 1) n.push(lines.length - 1 + ' changed'); if (up) n.push(up[1] + ' to push'); if (down) n.push(down[1] + ' to pull')
