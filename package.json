@@ -1,7 +1,7 @@
 {
   "name": "terminal-themes",
-  "version": "1.3.0",
-  "description": "40 illustrated themes for the terminals of Windows, Mac and Linux, for VS Code and Claude Code. Switch with one command.",
+  "version": "1.4.0",
+  "description": "44 illustrated themes for the terminals of Windows, Mac and Linux, for VS Code and Claude Code. Switch with one command.",
   "bin": { "terminal-themes": "cli.js" },
   "files": ["cli.js", "theme.js", "vscode.js", "mac", "linux", "load.ps1", "install.ps1", "uninstall.ps1", "Themes.html", "themes", "screenshots", "!**/*.dll"],
   "os": ["win32", "darwin", "linux"],

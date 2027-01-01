@@ -62,7 +62,8 @@ def translate(cs):
         s=re.sub(r'^static (?:string|int|bool) ',"let ",s).replace('let ink = BranchInk','let ink'); s=re.sub(r'^const (?:string|int|char) ','const ',s); s=re.sub(r'\bconst string ','const ',s)
         s=re.sub(r'foreach \(var (\w+) in ',r'for (const \1 of ',s); s=re.sub(r'\bout (\w+)',r'$ => \1 = $',s)
         s=re.sub(r'(?<![\w.<])'+TYPE+r' (?=[a-zA-Z_]\w*\s*(?:=(?!=)|,|;))','let ',s)
-        for a,b in (('.Length','.length'),('.Count','.length'),('.Substring(','.substring('),('.ToUpper()','.toUpperCase()'),('.PadRight(','.padEnd('),('.ToString()','.toString()'),('Math.','M.')): s=s.replace(a,b)
+        s=re.sub(r'\.Substring\((?!0,)((?:[^(),]|\([^()]*\))+),',r'.substr(\1,',s)     # start and length
+        for a,b in (('.Length','.length'),('.Count','.length'),('.Substring(','.substring('),('.ToUpper()','.toUpperCase()'),('.PadRight(','.padEnd('),('.ToString()','.toString()'),('.IndexOf(','.indexOf('),('Math.','M.')): s=s.replace(a,b)
         out.append(divide(s) if '/' in re.sub(r'//.*|"[^"]*"','',s) else s)
     js='\n'.join(out)   # a result handed back through "out" is passed on just before the function ends
     return re.sub(r'function Extra\(brief, len\)\n\{(.*?)return ([^\n;]*);',r'function Extra(brief, give)\n{\n    let len;\1give(len); return \2;',js,flags=re.S)
@@ -101,7 +102,7 @@ def build(name):
 const Mark = {q(mark)}
 {translate(body.rstrip())}{chr(10)+SUN if sun else ''}
 module.exports = {{
-  Layout, mark: Mark, pre: {q(pre)}, square: {q('Color(Dim, "[")' in cs)}, Widest: {wide[1] if wide else 24},
+  Layout, mark: Mark, pre: {q(pre)}, square: {q('Color(Dim, "[")' in cs)}, Widest: {wide[1] if wide else 24},{' turns: true,' if 'static void Turn()' in cs else ''}
   colors: {q(colors)},
   soft: '{mono('Soft')}', faint: '{mono('Faint')}', markFail: '{mono('Red')}', failInk: '{val(fail[1])}', failBack: '{val(fail[2])}',
   hello: (part, who) => {hello}

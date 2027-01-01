@@ -1,6 +1,6 @@
 # Terminal Themes
 
-40 illustrated themes for your terminal on **Windows**, **Mac** and **Linux**, switched with one command. If you use **Claude Code**, it gets the same look.
+44 illustrated themes for your terminal on **Windows**, **Mac** and **Linux**, switched with one command. If you use **Claude Code**, it gets the same look.
 
 > **Installed before version 1.2.0? Please update:** `npx terminal-themes@latest`. Older versions could run a program hidden in a folder's git settings when you opened that folder.
 
@@ -17,7 +17,7 @@ Each theme changes:
 - **VS Code:** the theme's picture over the right side of its terminal, in the theme's colours
 - **Claude Code:** matching colours and status line
 
-Nothing glows, blinks or moves.
+Nothing glows or blinks. Only `station` and `cassette` move, for half a second, when you switch git branch: the departure board flips, or a new tape slides in.
 
 ## In VS Code
 
@@ -183,6 +183,13 @@ More in [how it works](docs/how-it-works.md). Something looks wrong? See [fixes]
 
 <table>
 <tr><td width="50%"><img src="screenshots/orbit.webp" alt="orbit"><br><b>orbit</b>: colour planets on pure black<br><code>theme use orbit</code></td><td width="50%"><img src="screenshots/orbit-black.webp" alt="orbit-black"><br><b>orbit-black</b>: ringed planet in pale gold<br><code>theme use orbit-black</code></td></tr>
+</table>
+
+### Moves with git
+
+<table>
+<tr><td width="50%"><img src="screenshots/station.webp" alt="station"><br><b>station</b>: small japanese station, the board flips when you switch git branch<br><code>theme use station</code></td><td width="50%"><img src="screenshots/station-black.webp" alt="station-black"><br><b>station-black</b>: last train of the night in ice blue lines<br><code>theme use station-black</code></td></tr>
+<tr><td width="50%"><img src="screenshots/cassette.webp" alt="cassette"><br><b>cassette</b>: mix tape, a new one slides in when you switch git branch<br><code>theme use cassette</code></td><td width="50%"><img src="screenshots/cassette-black.webp" alt="cassette-black"><br><b>cassette-black</b>: mix tape in magenta lines<br><code>theme use cassette-black</code></td></tr>
 </table>
 
 <!-- /themes -->

@@ -14,7 +14,7 @@ ls -d "${code[0]}"; (cd /tmp && npx --yes --package "$tgz" terminal-themes koi) 
 for sh in $SHELLS; do
   echo "{\"workbench.startupEditor\":\"none\",\"telemetry.telemetryLevel\":\"off\",\"update.mode\":\"none\",\"chat.disableAIFeatures\":true,\"terminal.integrated.gpuAcceleration\":\"on\",\"terminal.integrated.defaultProfile.$os\":\"$sh\"}" > /tmp/ud/User/settings.json; node $T/theme.js use koi > /dev/null; grep -q enableImages /tmp/ud/User/settings.json || { echo "BAD  setting"; bad=$((bad+1)); }
   "${code[@]}" --user-data-dir=/tmp/ud --extensions-dir=/tmp/ud/ext --remote-debugging-port=9333 --disable-extensions --skip-welcome --skip-release-notes --disable-workspace-trust $W > "$out/code-$sh.txt" 2>&1 & p=$!
-  node source/vscode-test.js "$out/$sh" $T koi "touge=echo hi~nfalse~nclear~n" "orbit=sleep 6~r" "groove=ls /usr/bin~n" kapow boba-black "mochi=theme use lily~n" "rose=theme off~n" | sed "s/^/$sh /"; [ ${PIPESTATUS[0]} = 0 ] || bad=$((bad+1))
+  node source/vscode-test.js "$out/$sh" $T koi "touge=echo hi~nfalse~nclear~n" "orbit=sleep 6~r" "groove=ls /usr/bin~n" kapow cassette-black "station=git init -q; git switch -qc one~ngit switch -qc two~n" "mochi=theme use lily~n" "rose=theme off~n" | sed "s/^/$sh /"; [ ${PIPESTATUS[0]} = 0 ] || bad=$((bad+1))
   node $T/theme.js use koi > /dev/null; kill $p; wait $p 2>/dev/null; sleep 2
 done
 node $T/mac/install.js uninstall > /dev/null; grep enableImages /tmp/ud/User/settings.json && { echo "BAD  setting left behind"; bad=$((bad+1)); }; echo "$bad problems"; [ $bad = 0 ]

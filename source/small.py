@@ -1,7 +1,7 @@
 # Cuts the main part out of every theme's own picture, for the terminal of VS Code:
 # themes/*/small.png (next to the greeting), wide.png (the right side of the whole terminal, see-through so text stays readable), full.png (the same for places without text)
 # and small.txt (columns small.png takes, rows a tab needs for it; the theme's colours; columns of wide.png for one row).
-#   python small.py [--sheet out.png]
+#   python small.py [name ...] [--sheet out.png]
 import sys,re,json,pathlib,subprocess,numpy as np
 from PIL import Image,ImageDraw
 ROOT=pathlib.Path(__file__).resolve().parent.parent/'themes'; ROWS=7; HIGH=300; WIDE=440; CELL=2.3     # a cell of the terminal is about 2.3 times as high as wide
@@ -9,7 +9,7 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent/'themes'; ROWS=7; HIGH=300; 
 BOX={'blueprint':(620,1090,1180,640),'boba':(780,960,1140,930),'chalkboard':(740,860,1160,960),'deco':(620,560,1300,1300),'groove':(680,640,1240,1270),'jaali':(280,560,1640,1340),'jasmine':(700,0,1220,1000),'kapow':(790,960,1130,930),
  'koi':(560,700,1360,1220),'lily':(900,880,1020,1040),'mecha':(700,740,1220,1180),'medusa':(560,620,1360,1300),'mochi':(480,980,1440,940),'moth':(760,620,1160,1260),'motherboard':(760,720,1160,1060),'orbit':(520,1000,1400,860),
  'pocket':(380,640,1540,1200),'pocket-black':(560,820,1240,1100),'printout':(760,900,1160,1000),'printout-black':(600,660,1320,1240),'redline':(380,820,1540,1100),'rose':(940,0,980,1000),'sunflower':(940,940,980,980),'touge':(500,760,1420,1080),
- 'tourbillon':(600,760,1320,1160),'truckart':(620,940,1300,940),'ukiyo':(480,800,1440,1080)}
+ 'tourbillon':(600,760,1320,1160),'truckart':(620,940,1300,940),'ukiyo':(480,800,1440,1080),'station':(600,860,1320,860),'cassette':(620,740,1300,1080)}
 ORDER='black red green yellow blue purple cyan white brightBlack brightRed brightGreen brightYellow brightBlue brightPurple brightCyan brightWhite'.split()
 def colours(t):
     """the theme's own text, background, cursor and 16 colours, for one tab only"""
@@ -42,10 +42,11 @@ def small_enough(im,f):
             if f.stat().st_size<=60*1024: return
     raise SystemExit(f'{f} is too large')
 if __name__=='__main__':
-    need=json.loads(subprocess.run(['node',str(pathlib.Path(__file__).with_name('rows.js'))],capture_output=True,text=True,check=True).stdout); names=sorted(need); m=Image.new('RGB',(8*230,5*166),(70,70,70)); big=0
+    need=json.loads(subprocess.run(['node',str(pathlib.Path(__file__).with_name('rows.js'))],capture_output=True,text=True,check=True).stdout); names=[a for a in sys.argv[1:] if a in need] or sorted(need);     # all, or only the ones named
+    m=Image.new('RGB',(8*230,5*166),(70,70,70)); big=0
     for i,n in enumerate(names):
         t=json.loads((ROOT/n/'theme.json').read_text(encoding='utf-8'))['terminal']['scheme']; im,cols=cut(n,t); q=im.quantize(128,dither=Image.Dither.NONE); q.save(ROOT/n/'small.png',optimize=True); big=max(big,(ROOT/n/'small.png').stat().st_size)
         big_one,ratio=wide(n,t); small_enough(big_one,ROOT/n/'wide.png'); small_enough(full(n,t),ROOT/n/'full.png'); big=max(big,(ROOT/n/'wide.png').stat().st_size)
         (ROOT/n/'small.txt').write_text(f'{cols} {need[n]+ROWS}\n{colours(t)}\n{ratio}\n',encoding='utf-8',newline='\n'); s=q.convert('RGB'); s.thumbnail((226,150)); m.paste(s,(i%8*230,i//8*166+13)); ImageDraw.Draw(m).text((i%8*230,i//8*166),f'{n} {cols}',fill='white')
-    if '--sheet' in sys.argv: m.save(sys.argv[2])
+    if '--sheet' in sys.argv: m.save(sys.argv[sys.argv.index('--sheet')+1])
     print(len(names),'pictures, the largest',big//1024,'KB')

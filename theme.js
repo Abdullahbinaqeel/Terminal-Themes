@@ -160,7 +160,7 @@ ${look ? '' : '  theme save <name>     keep your own changes as a new theme\n'} 
 `
 function main([cmd = 'help', name]) {
   if (cmd === 'list') {
-    const all = names().map(load), groups = [...new Set(['flowers', 'elegant', 'cars', 'code', 'play', 'cute', 'art', 'space', ...all.map(t => t.group)])]
+    const all = names().map(load), groups = [...new Set(['flowers', 'elegant', 'cars', 'code', 'play', 'cute', 'art', 'space', 'git', ...all.map(t => t.group)])]
     for (const g of groups) {
       const list = all.filter(t => t.group === g); if (!list.length) continue
       console.log('\n  ' + (g || 'your own')); for (const t of list) console.log((t.name === state.current ? '  * ' : '    ') + t.name.padEnd(20) + t.about)

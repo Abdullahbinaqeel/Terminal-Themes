@@ -1,6 +1,6 @@
 # Builds themes into ..\themes\<name>\ : python build.py [name ...]    (all when no name is given)
-# Coloured themes: palettes.py (colours), layouts.py (info rows and prompt), art1.py/art2.py (backgrounds).
-# Pitch-black themes: noir.py (colours, info rows, prompt), noir1.py/noir2.py/noir3.py (drawings), ink.py (drawing tools). engine.*: shared code.
+# Coloured themes: palettes.py (colours), layouts.py (info rows and prompt), art1.py/art2.py/art3.py (backgrounds).
+# Pitch-black themes: noir.py (colours, info rows, prompt), noir1.py to noir4.py (drawings), ink.py (drawing tools). engine.*: shared code.
 import sys,json,re,shutil,subprocess,pathlib,datetime,tempfile
 import mac
 from concurrent.futures import ThreadPoolExecutor
@@ -10,10 +10,27 @@ from render import draw,lum
 HERE=pathlib.Path(__file__).parent; SAVED=HERE.parent/'themes'
 ABOUT={'orbit':'colour planets on pure black','redline':'race car dashboard','blueprint':'technical drawing of a sports car','touge':'night drive on a mountain pass','truckart':'painted truck with a peacock',
  'motherboard':'green circuit board with gold pins','printout':'striped printer paper with a coffee ring','chalkboard':'computer science on a school board','pocket':'handheld game in four greens','mecha':'giant robot and its cockpit','kapow':'comic book page',
- 'mochi':'a stack of soft cats','boba':'bubble tea and a bear','groove':'seventies stripes and a record','ukiyo':'japanese wave print'}
-GROUP={'orbit':'space','redline':'cars','blueprint':'cars','touge':'cars','truckart':'cars','motherboard':'code','printout':'code','chalkboard':'code','pocket':'play','mecha':'play','kapow':'play','mochi':'cute','boba':'cute','groove':'art','ukiyo':'art'}
+ 'mochi':'a stack of soft cats','boba':'bubble tea and a bear','groove':'seventies stripes and a record','ukiyo':'japanese wave print','station':'small japanese station, the board flips when you switch git branch','cassette':'mix tape, a new one slides in when you switch git branch'}
+GROUP={'orbit':'space','redline':'cars','blueprint':'cars','touge':'cars','truckart':'cars','motherboard':'code','printout':'code','chalkboard':'code','pocket':'play','mecha':'play','kapow':'play','mochi':'cute','boba':'cute','groove':'art','ukiyo':'art','station':'git','cassette':'git'}
 import noir
 ABOUT.update(noir.ABOUT); GROUP.update(noir.GROUP)
+TURN=r"""    // When the branch of this folder changes, the rows above the input are drawn again a few times, for less than half a second, until the new name stands there. A key ends it at once.
+    static int turn = -1; static string oldBranch = "", lastBranch = "", lastRoot = "";
+    static void Switched()
+    {
+        string root = ""; if (branch != "") for (string d = dir; !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d)) if (File.Exists(Path.Combine(d, ".git")) || Directory.Exists(Path.Combine(d, ".git"))) { root = d; break; }
+        turn = root != "" && root == lastRoot && branch != lastBranch ? 0 : -1; oldBranch = lastBranch; lastBranch = branch; lastRoot = root;
+    }
+    static void Turn()
+    {
+        while (turn >= 0)
+        {
+            bool key = true; Thread.Sleep(45); try { key = Console.KeyAvailable; } catch { }
+            lock (gate) { turn = key || turn >= 8 ? -1 : turn + 1; Redraw(); }
+        }
+    }
+
+"""
 rgb=lambda h:[int(h[i:i+2],16) for i in (0,2,4)]
 mix=lambda a,b,t:''.join(f'{round(x+(y-x)*t):02X}' for x,y in zip(rgb(a),rgb(b)))
 def ratio(a,b): x,y=sorted((lum(a),lum(b)),reverse=True); return (x+.05)/(y+.05)
@@ -39,6 +56,8 @@ def build(name):
     cs=cs.replace('%CONST%',const).replace('%LAYOUT%',d['cs'].strip('\n')).replace('%NAME%',name)
     if not round_:   # square brackets instead of pills
         a=cs.index('        string c = Rgb(fill);'); b=cs.index('\n    }',a); cs=cs[:a]+'        return Color(Dim, "[") + inner + Color(Dim, "]");'+cs[b:]
+    if d.get('turns'):
+        for a,b in (('shown = path; Build(w);','shown = path; Switched(); Build(w);'),('        if (cpu < 0) clock.Change(900','        Turn(); if (cpu < 0) clock.Change(900'),('    public static void BeginInput()',TURN+'    public static void BeginInput()')): assert cs.count(a)==1,a; cs=cs.replace(a,b)
     (f/f'{name}.cs').write_text(cs,encoding='utf-8',newline='\n')
     # PowerShell part, ASCII only
     ps=(HERE/'engine.ps1').read_text(encoding='utf-8'); num=lambda c:';'.join(map(str,rgb(c)))

@@ -3,7 +3,7 @@
 [[ -o interactive && -t 1 && $TERM != dumb && $TERM != linux ]] || return 0
 typeset -g _tt_root=${${(%):-%x}:A:h:h} _tt_node=${commands[node]:-$(<${${(%):-%x}:A:h:h}/node.txt)}
 [[ -x $_tt_node ]] || { print -r -- "  Terminal Themes needs Node.js, which was not found. Get it from https://nodejs.org"; return 0 }
-zmodload zsh/datetime zsh/zle || return 0
+zmodload zsh/datetime zsh/zle zsh/zselect || return 0
 autoload -Uz add-zsh-hook add-zle-hook-widget
 typeset -g _tt_own=$PROMPT _tt_own_right=$RPROMPT _tt_text= _tt_line= _tt_ink= _tt_time _tt_art_of= _tt_art_data= _tt_in= _tt_out= _tt_us=$'\x1f' _tt_end=$'\x04'
 typeset -ga _tt_art; typeset -gi _tt_id=0 _tt_tries=0 _tt_up=0 _tt_on=0 _tt_again=0; typeset -gF _tt_began=0
@@ -49,6 +49,8 @@ _tt_picture() {
 }
 _tt_ready() { (( $#_tt_art == 3 )) && [[ $CONTEXT == start ]] && _tt_picture; return 0 }
 _tt_wipe() { zle .clear-screen; (( $#_tt_art != 3 )) || { zle -R; _tt_picture } }
+# A change of git branch: some themes turn their board over or put in a new tape, in less than half a second
+_tt_turn() { local f; for f in "${(@ps:\x03:)1}"; do print -rn -- "$f"; zselect -t 4; done; return 0 }
 _tt_precmd() {
   local code=$? ms=0 try; local -a f
   if (( _tt_began )); then ms=$(( (EPOCHREALTIME - _tt_began) * 1000 )); ms=${ms%.*}; else code=0; fi; _tt_began=0
@@ -63,6 +65,7 @@ _tt_precmd() {
       if [[ -n $f[5] ]] && { (( _tt_again )) || [[ $TERMINAL_THEMES_HELLO != ${TERM_PROGRAM:-1} ]] }; then print -rn -- "$f[5]"; fi; export TERMINAL_THEMES_HELLO=${TERM_PROGRAM:-1}; _tt_again=0
       (( _tt_up )) && print -n '\e[1A'; _tt_up=0
       [[ $OSTYPE == darwin* ]] || print -rn -- $'\e]0;'"${PWD//[[:cntrl:]]/?}"$'\a'      # the title of the tab
+      [[ -z $f[9] ]] || _tt_turn "$f[9]"
       _tt_show "$f[2]"; _tt_line=$f[3] _tt_ink=$f[4] _tt_on=1; _tt_art=("${(@)f[6,8]}"); [[ -n $_tt_art[1] ]] || _tt_art=(); return 0
     done
     _tt_stop
