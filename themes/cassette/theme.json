@@ -1,0 +1,95 @@
+{
+  "name": "cassette",
+  "about": "mix tape, a new one slides in when you switch git branch",
+  "group": "git",
+  "look": "colour",
+  "builtin": true,
+  "background": "cassette-0101050346.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Cascadia Mono",
+        "size": 11,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "26, 18, 26, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#E6DFF3FF",
+        "unfocusedBackground": "#CFC9DBFF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#CFC9DBFF",
+        "unfocusedBackground": "#CFC9DBFF"
+      },
+      "window": {
+        "applicationTheme": "light",
+        "frame": "#CFC9DBFF",
+        "unfocusedFrame": "#CFC9DBFF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#E6DFF3",
+      "foreground": "#2A2344",
+      "cursorColor": "#B0381F",
+      "selectionBackground": "#BBB0D6",
+      "black": "#E6DFF3",
+      "white": "#463E66",
+      "brightBlack": "#595178",
+      "brightWhite": "#000000",
+      "red": "#A8232B",
+      "green": "#1F6B45",
+      "yellow": "#7D4F00",
+      "blue": "#2F5AA6",
+      "purple": "#8A3A96",
+      "cyan": "#0F666B",
+      "brightRed": "#79191F",
+      "brightGreen": "#164D32",
+      "brightYellow": "#5A3900",
+      "brightBlue": "#224178",
+      "brightPurple": "#632A6C",
+      "brightCyan": "#0B494D"
+    }
+  },
+  "claude": {
+    "base": "light-daltonized",
+    "overrides": {
+      "claude": "#B0381F",
+      "claudeShimmer": "#B0381F",
+      "text": "#2A2344",
+      "inverseText": "#E6DFF3",
+      "inactive": "#595178",
+      "inactiveShimmer": "#595178",
+      "subtle": "#595178",
+      "suggestion": "#B0381F",
+      "remember": "#B0381F",
+      "permission": "#B0381F",
+      "permissionShimmer": "#B0381F",
+      "promptBorder": "#8E83B2",
+      "promptBorderShimmer": "#8E83B2",
+      "bashBorder": "#5A35A6",
+      "userMessageBackground": "#D4CAE9",
+      "userMessageBackgroundHover": "#CCC2E3",
+      "bashMessageBackgroundColor": "#D4CAE9",
+      "memoryBackgroundColor": "#D4CAE9",
+      "selectionBg": "#BBB0D6",
+      "composerSidebarBackground": "#E6DFF3",
+      "rate_limit_fill": "#B0381F",
+      "rate_limit_empty": "#BBB0D6",
+      "briefLabelYou": "#5A35A6",
+      "briefLabelClaude": "#B0381F"
+    }
+  }
+}

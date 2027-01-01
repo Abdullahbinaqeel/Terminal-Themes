@@ -13,11 +13,12 @@ install; ok "every status bar" "node source/bars.js"; rm $HOME/.terminal-themes/
 cat > /tmp/tab.exp <<'X'
 set timeout 15; set env(TERM) xterm-256color; set env(COLORTERM) truecolor; set stty_init "rows 40 columns 110"; set sh $env(SH)
 spawn $sh -i; log_file -noappend $env(OUT)/tab-$sh.txt; sleep 3
-foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "theme off" "echo own" "theme use rose" "echo done"} { send "$c\r"; sleep 3.4 }
+foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "theme off" "echo own" "theme use station" "git switch -qC one" "git switch -qC two" "theme use rose" "echo done"} { send "$c\r"; sleep 3.4 }
 send "exit\r"; expect eof
 X
 for sh in bash zsh; do (SH=$sh OUT=$out expect /tmp/tab.exp > /dev/null) & [ $sh = zsh ] || sleep 1; wait; f="$out/tab-$sh.txt"
 for w in "Good" "changed" "failed" "3\.[0-9]s" "not found" "Switched to" "memory" "disk" "own look is back"; do ok "$sh shows $w" "grep -q '$w' '$f'"; done
+ok "$sh board flips" "perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' '$f' | grep -q 'l s z 6 a h'"
 ok "$sh no errors" "! grep -qE 'load\.(zsh|bash):|_tt_[a-z]+:|Error|setsid|coproc' '$f'"; done
 sleep 3; ok "no helper left" "! pgrep -f 'draw.js serve'"; uninstall; echo "$bad problems"; [ $bad = 0 ]; exit
 fi

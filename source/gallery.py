@@ -7,7 +7,7 @@ INSTALL='npx terminal-themes'
 SCRIPT='irm https://raw.githubusercontent.com/Abdullahbinaqeel/Terminal-Themes/main/install.ps1 | iex'
 NPM_READY=True
 GROUPS=[('flowers','Flowers',['lily','rose','jasmine','sunflower']),('elegant','Elegant',['koi','moth','tourbillon','jaali','medusa','deco']),('cars','Cars',['redline','blueprint','touge','truckart']),
- ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit'])]
+ ('code','Code',['motherboard','printout','chalkboard']),('play','Play',['mecha','kapow','pocket']),('cute','Cute',['mochi','boba']),('art','Art',['ukiyo','groove']),('space','Space',['orbit']),('git','Moves with git',['station','cassette'])]
 T={p.parent.name:json.loads(p.read_text(encoding='utf-8')) for p in (R/'themes').glob('*/theme.json')}
 order=[(g,x) for g,_,l in GROUPS for n in l for x in (n,n+'-black') if x in T]
 assert len(order)==len(T),set(T)-{x for _,x in order}

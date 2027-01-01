@@ -15,10 +15,11 @@ echo '{"workspace":{"current_dir":"'$PWD'"}}' | COLUMNS=120 node ~/.terminal-the
 cat > /tmp/tab.exp <<'X'
 set timeout 15; set env(TERM) xterm-256color; set env(COLORTERM) truecolor; set stty_init "rows 40 columns 110"
 spawn zsh -il; log_file -noappend $env(OUT)/tab.txt; sleep 4
-foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "echo done"} { send "$c\r"; sleep 3.5 }
+foreach c {"echo hi" "false" "sleep 3" "nosuchthing" "jobs" "theme use lily" "theme list" "theme use station" "git switch -qC one" "git switch -qC two" "echo done"} { send "$c\r"; sleep 3.5 }
 send "exit\r"; expect eof
 X
 OUT=$out expect /tmp/tab.exp > /dev/null; for w in "Good" "main\|mac\|linux\|[0-9a-f]\{7\}" "changed" "failed" "3\.[0-9]s" "command not found" "Switched to" "memory" "disk"; do ok "tab shows $w" "grep -q '$w' '$out/tab.txt'"; done
+ok "board flips" "perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' '$out/tab.txt' | grep -q 'l s z 6 a h'"
 ok "no errors" "! grep -qE 'load.zsh:|_tt_[a-z]+:|Error' '$out/tab.txt'"; sleep 3; ok "no helper left" "! pgrep -f 'draw.js serve'"
 
 shot() { screencapture -x "$out/$1.png"; }

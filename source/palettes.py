@@ -17,4 +17,6 @@ THEMES={
 'boba':T(bg='F1DFC8',fg='43261A',soft='64432F',dim='7A573F',acc='97480F',cmd='97480F',surface='FBF3E6',off='D3B794',rail='C9A67E',low='B0302A',light=1,ansi=['B0302A','44702A','835200','2F5F96','7C4596','1C6A68']),
 'groove':T(bg='2C1611',fg='FBE9CB',soft='E0C49F',dim='BD9C7F',acc='F59A2A',cmd='F6B73C',surface='1E0E0A',off='5C3A2C',rail='7A4A36',low='FF8F70',light=0,ansi=['FF8F70','A9CF84','F6B73C','8FC3D8','EBA0B4','67CDBB']),
 'ukiyo':T(bg='F0E4CC',fg='17304F',soft='34496A',dim='56667E',acc='B9301A',cmd='1B4F86',surface='E2D3B2',off='B5BFBC',rail='7C9FB3',low='B9301A',light=1,ansi=['B9301A','2F6B45','7D5600','1B4F86','75408C','17666E']),
+'station':T(bg='DCEAE8',fg='1D3138',soft='3A525A',dim='4C636B',acc='0B6E60',cmd='0B6E60',surface='C6D9D6',off='A9C0BF',rail='7C979B',low='A8321F',light=1,ansi=['A8321F','1F6B3F','7A5200','23598F','7A3F8C','0F666B']),
+'cassette':T(bg='E6DFF3',fg='2A2344',soft='463E66',dim='595178',acc='B0381F',cmd='5A35A6',surface='D4CAE9',off='BBB0D6',rail='8E83B2',low='A8232B',light=1,ansi=['A8232B','1F6B45','7D4F00','2F5AA6','8A3A96','0F666B']),
 }

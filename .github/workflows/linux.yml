@@ -17,7 +17,7 @@ jobs:
             ubuntu*|debian*) setup="apt-get -qq update && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y curl xz-utils zsh expect git procps >/dev/null && curl -fsSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1" ;;
             fedora*) setup="dnf -qy install nodejs npm zsh expect git procps-ng util-linux diffutils >/dev/null" ;;
             arch*) setup="pacman -Syq --noconfirm nodejs npm zsh expect git procps-ng diffutils >/dev/null" ;;
-            alpine*) setup="apk add -q bash nodejs npm zsh expect git procps" ;;
+            alpine*) setup="apk add -q bash nodejs npm zsh expect git procps perl" ;;
           esac
           docker run --rm -e CI=1 -e PART=shell -e LANG=C.UTF-8 -e SHELL=/bin/bash -v "$PWD:/w" -w /w ${{ matrix.image }} sh -c "($setup) && bash source/linux-test.sh"
       - if: always()

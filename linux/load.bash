@@ -47,6 +47,8 @@ _tt_greet() {
   local g=$1 a; [[ $g == *$'\x03'*$'\x03'* ]] || { printf '%s' "$g"; return; }
   a=${g%%$'\x03'*} g=${g#*$'\x03'}; printf '%s%s%s' "${g%%$'\x03'*}" "$(base64 <"$_tt_root/themes/$a/small.png" | tr -d '\r\n')" "${g#*$'\x03'}"
 }
+# A change of git branch: some themes turn their board over or put in a new tape, in less than half a second
+_tt_turn() { local f; while IFS= read -r -d $'\x03' f; do printf '%s' "$f"; IFS= read -r -t .045 -d $'\x04' -u "$_tt_in" f 2>/dev/null; done <<<"$1"$'\x03'; return 0; }
 _tt_clear() { printf '\e[H\e[2J'; [[ -z ${_tt_art-} ]] || _tt_picture; }
 _tt_first() { _tt_code=$?; return $_tt_code; }
 _tt_prompt() {
@@ -67,6 +69,7 @@ _tt_prompt() {
       [[ -n ${_tt_got[4]} ]] && { (( _tt_again )) || [[ ${TERMINAL_THEMES_HELLO-} != "${TERM_PROGRAM:-1}" ]]; } && _tt_greet "${_tt_got[4]}"; export TERMINAL_THEMES_HELLO=${TERM_PROGRAM:-1}; _tt_again=0
       _tt_text=${_tt_got[1]} _tt_line=${_tt_got[2]} _tt_ink=${_tt_got[3]} _tt_rows=${_tt_got[5]} _tt_mark=${_tt_got[6]} _tt_cols=$COLUMNS _tt_on=1; _tt_art=("${_tt_got[@]:7:3}")
       [[ -z $_tt_boot ]] || { kill "$_tt_boot" 2>/dev/null; _tt_boot=; }
+      [[ -z ${_tt_got[10]-} ]] || _tt_turn "${_tt_got[10]}"
       local title=${PWD//[[:cntrl:]]/?}; printf '\e]0;%s\a' "$title"
       if [[ -n ${_tt_art-} && $_tt_text == *$'\n'* ]]; then _tt_above=${_tt_text%$'\n'*}; _tt_above=${_tt_above//[$'\x01\x02']/}; _tt_text=${_tt_text##*$'\n'}; _tt_picture; fi
       # By name, so nothing in a folder's name is ever run

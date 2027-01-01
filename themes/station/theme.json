@@ -1,0 +1,95 @@
+{
+  "name": "station",
+  "about": "small japanese station, the board flips when you switch git branch",
+  "group": "git",
+  "look": "colour",
+  "builtin": true,
+  "background": "station-0101050012.png",
+  "terminal": {
+    "defaults": {
+      "font": {
+        "face": "Cascadia Mono",
+        "size": 11,
+        "weight": "normal",
+        "cellHeight": "1.3"
+      },
+      "cursorShape": "bar",
+      "padding": "26, 18, 26, 20",
+      "opacity": 100,
+      "useAcrylic": false,
+      "backgroundImageOpacity": 1,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottomRight",
+      "antialiasingMode": "grayscale",
+      "scrollbarState": "hidden"
+    },
+    "theme": {
+      "tab": {
+        "background": "#DCEAE8FF",
+        "unfocusedBackground": "#C6D3D1FF",
+        "showCloseButton": "hover"
+      },
+      "tabRow": {
+        "background": "#C6D3D1FF",
+        "unfocusedBackground": "#C6D3D1FF"
+      },
+      "window": {
+        "applicationTheme": "light",
+        "frame": "#C6D3D1FF",
+        "unfocusedFrame": "#C6D3D1FF",
+        "useMica": false
+      }
+    },
+    "scheme": {
+      "background": "#DCEAE8",
+      "foreground": "#1D3138",
+      "cursorColor": "#0B6E60",
+      "selectionBackground": "#A9C0BF",
+      "black": "#DCEAE8",
+      "white": "#3A525A",
+      "brightBlack": "#4B626A",
+      "brightWhite": "#000000",
+      "red": "#A8321F",
+      "green": "#1F6B3F",
+      "yellow": "#7A5200",
+      "blue": "#23598F",
+      "purple": "#7A3F8C",
+      "cyan": "#0F666B",
+      "brightRed": "#792416",
+      "brightGreen": "#164D2D",
+      "brightYellow": "#583B00",
+      "brightBlue": "#194067",
+      "brightPurple": "#582D65",
+      "brightCyan": "#0B494D"
+    }
+  },
+  "claude": {
+    "base": "light-daltonized",
+    "overrides": {
+      "claude": "#0B6E60",
+      "claudeShimmer": "#0B6E60",
+      "text": "#1D3138",
+      "inverseText": "#DCEAE8",
+      "inactive": "#4B626A",
+      "inactiveShimmer": "#4B626A",
+      "subtle": "#4B626A",
+      "suggestion": "#0B6E60",
+      "remember": "#0B6E60",
+      "permission": "#0B6E60",
+      "permissionShimmer": "#0B6E60",
+      "promptBorder": "#7C979B",
+      "promptBorderShimmer": "#7C979B",
+      "bashBorder": "#0B6E60",
+      "userMessageBackground": "#C6D9D6",
+      "userMessageBackgroundHover": "#BDD2CF",
+      "bashMessageBackgroundColor": "#C6D9D6",
+      "memoryBackgroundColor": "#C6D9D6",
+      "selectionBg": "#A9C0BF",
+      "composerSidebarBackground": "#DCEAE8",
+      "rate_limit_fill": "#0B6E60",
+      "rate_limit_empty": "#A9C0BF",
+      "briefLabelYou": "#0B6E60",
+      "briefLabelClaude": "#0B6E60"
+    }
+  }
+}

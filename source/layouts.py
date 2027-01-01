@@ -265,3 +265,68 @@ D['ukiyo']=dict(mark='●',pre='',hello='Good {part}, {who}',sub='calm sea, stea
         }
         Add(a); Add(b); Gap(); Place(w, a.N, Where(shown, Dim, Text), f => Git(f, "1B4F86", Soft), L().T(Rail, "  \u25E0\u25E0  "), null);
     }''',js="(n,k,low,c)=>c(low||'2C6590','▂'.repeat(Math.min(k,n-1)))+c('B9301A','●')+c('A9B9BA','▂'.repeat(n-1-Math.min(k,n-1)))")
+
+D['station']=dict(mark='→',pre='',hello='Good {part}, {who}',sub='the next train leaves from this terminal',font=None,turns=True,cs=r'''
+    // A departure board: clock and git branch on flaps, which turn over when the branch changes. Below them the stops of a line for every reading, the filled ones are behind the train.
+    const string Board = "33444C", Flap = "50656E", Ink = "F7F8F2", Amber = "F9CB78", Quiet = "C3D0D1", Passed = "7FD9C4", Ahead = "71868D", Alert = "FFB3A0";
+    // One flap after the other runs through a few letters until the new name stands there.
+    static string Turned(string t)
+    {
+        if (turn < 0) return t; const string all = "abcdefghijklmnopqrstuvwxyz0123456789-_/"; string o = "";
+        for (int i = 0; i < t.Length; i++) o += turn == 0 ? (i < oldBranch.Length ? oldBranch[i] : ' ') : turn >= 3 + i * 6 / t.Length ? t[i] : all[(i * 7 + turn * 11) % all.Length];
+        return o;
+    }
+    static Line Flaps(string t, string ink, bool air) { var o = L(); for (int i = 0; i < t.Length; i++) { if (air && i > 0) o.On(Board, Ink, " "); o.On(Flap, ink, t.Substring(i, 1), true); } return o; }
+    static void Wide(Line o, int inner) { Add(L().Sp(2).On(Board, Ink, "  ").Add(o).On(Board, Ink, Sp(inner - o.N + 2))); }
+    static void Layout(int w)
+    {
+        var items = Items(); int level, gap = 3, tile = Fit(items, w - 6, gap, out level), inner = Math.Max(items.Count * (tile + gap) - gap, Math.Min(w - 6, 50)), first = 0;
+        string note, name = branch != "" ? branch : Clock("ddd d MMM"); if (hideNote || !notes.TryGetValue(dir, out note)) note = "";
+        bool air = 7 + Math.Max(name.Length, 12) * 2 - 1 <= inner; int cells = air ? Math.Max(name.Length, 12) : name.Length, room = inner - 7;
+        name = Turned(name.PadRight(cells)); var o = Flaps(Clock("HH:mm"), Amber, false).On(Board, Ink, "  ");
+        for (; name.Length - first > room; first += room) { Wide(o.Add(Flaps(name.Substring(first, room), Ink, false)), inner); o = L().On(Board, Ink, Sp(7)); }
+        o.Add(Flaps(name.Substring(first), Ink, air));
+        var more = new List<string>(); if (note != "") more.Add(note); if (venv != "") more.Add(venv); if (admin) more.Add("admin"); if (branch != "") more.Add(Clock("ddd d MMM"));
+        for (int k = 0; k < more.Count; k++)
+        {
+            string t = more[k]; bool last = k == more.Count - 1 && branch != ""; if (t.Length > inner) t = t.Substring(0, inner);
+            if (o.N + 3 + t.Length > inner) { Wide(o, inner); o = L(); } else o.On(Board, Ink, "   ");
+            if (last) o.On(Board, Ink, Sp(inner - o.N - t.Length)); o.On(Board, last ? Quiet : k == 0 && note != "" ? Amber : Ink, t);
+        }
+        Wide(o, inner); var a = L(); var b = L();
+        foreach (var x in items)
+        {
+            string v = x.Text(level), m = x.Name(tile, level), c = x.Low ? Alert : Passed; int at = Cut(x.Share, tile); if (a.N > 0) { a.On(Board, Ink, Sp(gap)); b.On(Board, Ink, Sp(gap)); }
+            a.On(Board, Quiet, m).On(Board, Ink, Sp(tile - m.Length - v.Length)).On(Board, x.Low ? Alert : Ink, v);
+            string y = "", n = ""; for (int k = 0; k < tile; k++) if (k < at) y += k % 3 == 0 ? "\u25CF" : "\u2501"; else n += k % 3 == 0 ? "\u25CB" : "\u2500"; b.On(Board, c, y).On(Board, Ahead, n);
+        }
+        Wide(a, inner); Wide(b, inner); Add(L()); Place(w, inner + 6, Where(shown, Dim, Text), f => L(), L(), null);
+    }''',js="(n,k,low,c)=>[...Array(n).keys()].map(i=>i<k?c(low||'2FA58F',i%3?'━':'●'):c(OFF,i%3?'─':'○')).join('')")
+
+D['cassette']=dict(mark='▸',pre='',hello='Side A, {who}',sub='good {part}, press play',font=None,turns=True,cs=r'''
+    // A tape deck: a level meter for every reading and a tape with the git branch on its label. Another branch slides in as a new tape. Files that are not committed yet turn on REC.
+    const string Shell = "B5432E", Reel = "FFF6E2", Paper = "FFF9EC", Pen = "2A2344", Rec = "B3202B", Low1 = "2F9185", Mid1 = "D1901A", High1 = "DB5636";
+    // The new tape pushes the old one out.
+    static string Slid(string t)
+    {
+        int n = Math.Max(t.Length, 10); t = t.PadRight(n); if (turn < 0) return t;
+        return (oldBranch.PadRight(n).Substring(0, n) + "  " + t).Substring((n + 2) * turn / 8, n);
+    }
+    static Line Tape(bool brief, int w)
+    {
+        if (branch == "" || brief && Math.Max(branch.Length, 10) + venv.Length + rightLen + 22 > w) return Git(brief, Orange, Soft); string note; if (brief || hideNote || !notes.TryGetValue(dir, out note)) note = "";
+        var o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25CF ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25CF").T(Shell, "\uE0B4");
+        if (note != "") { if (note.IndexOf("changed") > 0) o.Sp(2).T(Rec, "\u25CF ").B(Rec, "REC"); o.Sp(2).T(Soft, note); }
+        if (venv != "") o.Sp(2).T(Soft, venv); if (admin) o.Sp(2).T(Orange, "admin"); return o;
+    }
+    static void Layout(int w)
+    {
+        var items = Items(); int level, left = 8, gap = 3, tile = Fit(items, w - 2 - left, gap, out level), i = 0;
+        var a = L().Sp(2).B(Text, Clock("HH:mm")).To(2 + left); var b = L().Sp(2).T(Dim, Clock("d MMM")).To(2 + left);
+        foreach (var x in items)
+        {
+            int at = Cut(x.Share, tile), p = tile * 6 / 10, q = tile * 85 / 100; if (i++ > 0) { a.Sp(gap); b.Sp(gap); } a.Add(Pair(x, tile, level, Dim, Text));
+            b.R(Hot(x, Low1), '\u258C', Math.Min(at, p)).R(Hot(x, Mid1), '\u258C', Math.Min(at, q) - p).R(Hot(x, High1), '\u258C', at - q).R(Off, '\u258C', tile - at);
+        }
+        Add(a); Add(b); Gap(); Place(w, a.N, Where(shown, Dim, Text), f => Tape(f, w), L().Sp(2), null);
+    }''',js="(n,k,low,c)=>{const p=Math.floor(n*.6),q=Math.floor(n*.85),b=(h,m)=>m>0?c(h,'▌'.repeat(m)):'';return b(low||'2F9185',Math.min(k,p))+b(low||'D1901A',Math.min(k,q)-p)+b(low||'DB5636',k-q)+b(OFF,n-k)}")

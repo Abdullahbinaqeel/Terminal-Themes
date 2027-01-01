@@ -81,7 +81,7 @@ G.Place = (w, end, path, git, join, run) => {
   Add(o)
 }
 function rowsFor(design, s, w) {
-  Object.assign(G, { shown: s.path, dir: s.dir, branch: s.branch, venv: s.venv, right: s.right, rightLen: s.rightLen, admin: s.admin, state: s.ok ? Orange : Fail, Widest: design.Widest || 24 })
+  Object.assign(G, { shown: s.path, dir: s.dir, branch: s.branch, venv: s.venv, right: s.right, rightLen: s.rightLen, admin: s.admin, state: s.ok ? Orange : Fail, Widest: design.Widest || 24, turn: s.turn ?? -1, oldBranch: s.oldBranch || '' })
   rows = []; G.lens = []; design.Layout(w); return rows
 }
 
@@ -214,30 +214,60 @@ function greeting(design, name, q, bash) {
 
 // The same picture for the right side of the whole terminal, see-through, laid over it with every prompt: "theme US number US codes that place it".
 // One piece for each row, because VS Code drops a piece when its last row is erased. A piece may come out a row taller, so the last row stays empty.
-let laid = 0
-function art(name, q) {
+// A board with a ground of its own stays in front of the picture: its rows are written once more, counted up from the input. zsh leaves that out (after \x03) while you type more than one row.
+function board(name, q, bash) {
+  if (!load(name)?.solid) return ''; const below = k => lens.slice(k).reduce((a, x) => a + Math.max(1, Math.ceil(x / q.columns)), 0); if (below(0) + 2 > q.rows) return ''
+  const t = rows.map((r, k) => r.includes(E + '[48;') ? `${E}8${E}[${below(k)}A\r${suit(r)}${E}[0m` : '').join(''); return t && `${bash ? '' : '\x03'}${t}${E}8`
+}
+let laid = 0; const NONE = '\x1f\x1f'
+function art(name, q, bash) {
   try {
-    const at = /^1\.(\d+)/.exec(env.TERM_PROGRAM_VERSION || ''); if (app !== 'vscode' || !at || at[1] < 110 || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return ''
+    const at = /^1\.(\d+)/.exec(env.TERM_PROGRAM_VERSION || ''); if (app !== 'vscode' || !at || at[1] < 110 || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return NONE
     const dir = path.join(root, 'themes', path.basename(name)), ratio = Number(fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n')[2]), png = fs.readFileSync(path.join(dir, 'wide.png')), w = png.readUInt32BE(16), h = png.readUInt32BE(20)
-    const cols = Math.floor(Math.min((q.rows - 1) * ratio, q.columns * .6)), high = Math.min(q.rows - 1, Math.ceil(cols / ratio)), id = 7000 + ++laid % 200; if (!(cols > 0)) return ''
+    const cols = Math.floor(Math.min((q.rows - 1) * ratio, q.columns * .6)), high = Math.min(q.rows - 1, Math.ceil(cols / ratio)), id = 7000 + ++laid % 200; if (!(cols > 0)) return NONE
     const rows = Array.from({ length: high }, (_, y) => { const from = Math.round(y * h / high); return `${E}[${q.rows - high + y};${q.columns - cols + 1}H${E}_Ga=p,i=${id},q=2,C=1,c=${cols},r=1,x=0,y=${from},w=${w},h=${Math.round((y + 1) * h / high) - from}${E}\\` })
-    return [path.basename(name), id, `${rows.join('')}${E}8`].join(US)
-  } catch { return '' }
+    return [path.basename(name), id, `${rows.join('')}${E}8${board(name, q, bash)}`].join(US)
+  } catch { return NONE }
 }
 
 function took(ms) { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s` : s >= 2 ? s.toFixed(1) + 's' : '' }
-function promptFor(design, q) {
+function promptFor(design, q, turn, oldBranch) {
   let text = '', n = 0; const t = took(q.ms)
   if (t) { text = Capsule(Color(design.soft, t), design.colors.Surface); n = t.length + 2 }
   if (!q.ok) { if (n) { text += ' '; n++ } text += Capsule(Bold(Color(design.failInk, 'failed')), design.failBack); n += 8 }
   const w = q.columns - 1, mark = '  ' + (design.pre ? Color(design.colors.Rail, design.pre) : '') + Bold(Color(q.ok ? design.colors.Orange : design.markFail, design.mark)) + ' '
   if (w < 30) return '\n' + Color(design.colors.Dim, clean(q.cwd)) + ' ' + Color(q.ok ? design.colors.Orange : design.markFail, '>') + ' '
   G.dir = q.cwd
-  return '\n' + rowsFor(design, { path: clean(q.cwd), dir: q.cwd, branch: branchOf(q.cwd), venv: clean(path.basename(q.venv)), right: text, rightLen: n, ok: q.ok, admin: process.getuid?.() === 0 }, w).join(E + '[0m\n') + E + '[0m\n' + mark
+  return '\n' + rowsFor(design, { path: clean(q.cwd), dir: q.cwd, branch: branchOf(q.cwd), venv: clean(path.basename(q.venv)), right: text, rightLen: n, ok: q.ok, admin: process.getuid?.() === 0, turn, oldBranch }, w).join(E + '[0m\n') + E + '[0m\n' + mark
+}
+
+// Some themes show it when the branch of a folder changes: the pictures of that, a few of the rows above the input, for the shell to print one after the other.
+// The last one takes everything away again, then the prompt comes as always.
+let lastBranch = '', lastRoot = ''
+// Only the part of a row that is different, because bash reads slowly
+function cells(t) {      // colours and sign of every column
+  let back = '', ink = '', bold = ''; const list = []
+  for (const [m] of t.matchAll(/\x1b\[[\d;]*m|[^\x1b]/gu)) {
+    const k = m[0] === E && parseInt(m.slice(2)); if (k === false) list.push([back + ink + bold, m])
+    else if (k === 48) back = m; else if (k === 38) ink = m; else if (k === 1) bold = m; else if (k === 49) back = ''; else if (k === 39) ink = ''; else if (k === 22) bold = ''; else back = ink = bold = ''
+  }
+  return list
+}
+function changed(a, b) {
+  const x = cells(a), y = cells(b), same = i => x[i] && y[i] && x[i][0] === y[i][0] && x[i][1] === y[i][1]; if (x.length !== y.length) return b
+  let from = 0, to = y.length, t = '', ink; while (from < to && same(from)) from++; while (to > from && same(to - 1)) to--; if (from === to) return ''
+  for (const [k, c] of y.slice(from, to)) { if (k !== ink) t += `${E}[0m${k}`; ink = k; t += c }
+  return `${E}[${from + 1}G${t}${E}[0m`
+}
+function turning(design, q) {
+  let root = q.cwd; const now = branchOf(root), old = lastBranch; while (now && !fs.existsSync(path.join(root, '.git'))) { if (path.dirname(root) === root) break; root = path.dirname(root) }
+  const same = now && old && now !== old && root === lastRoot; lastBranch = now; lastRoot = root; if (!design.turns || !same || q.columns < 31) return ''
+  const pictures = Array.from({ length: 9 }, (_, i) => suit(promptFor(design, q, i, old)).split('\n').slice(1, -1)), below = k => lens.slice(k).reduce((a, x) => a + Math.max(1, Math.ceil(x / q.columns)), 0), n = below(0); if (n + 2 > q.rows) return ''      // a long path takes more than one row
+  return pictures.map((p, i) => i ? p.map((row, k) => { const t = changed(pictures[i - 1][k], row); return t && `${E}[${below(k)}A\r${t}${E}[${below(k)}B\r` }).join('') : `\n${p.join('\n')}\n`).concat(`${E}[${n + 1}A\r${E}[J`).join('\x03')
 }
 
 // zsh writes: id US cwd US exit code US milliseconds US venv US columns US rows US 1 to get the greeting again, 2 on an empty screen EOT, or "stop", or "size" US columns US rows.
-// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once US the picture (see art) EOT
+// It gets back: id US prompt US the short line that stays after Enter US the colour of the command in it US the greeting, once US the picture (see art, three parts) US a change of branch (see turning) EOT
 // bash also gets the number of rows above the input and the width before it. It cannot take news while you type, so git is waited for a moment.
 // Its "width" US text is answered with the room the text takes.
 const US = '\x1f', END = '\x04'
@@ -246,17 +276,18 @@ function serve(parent, bash) {
   const send = force => {
     const now = current(); if (now !== name) { name = now; design = now ? load(now) : undefined }
     if (!design) { process.stdout.write([q.id, '', '', ''].join(US) + END); return }
+    const turns = force ? turning(design, q) : ''
     if (bash) {
       const p = suit(promptFor(design, q)), rows = p.split('\n'), greet = greeted && !q.again ? '' : greeting(design, name, q, true); greeted = true; q.again = false
-      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, '')), art(name, q)].join(US) + END); return
+      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, '')), art(name, q, true), turns].join(US) + END); return
     }
     const p = forZsh(suit(promptFor(design, q))), greet = greeted && !q.again ? '' : greeting(design, name, q); q.again = false; if (!force && p === last) return; last = p; greeted = true
-    process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet, art(name, q)].join(US) + END)
+    process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet, art(name, q), turns].join(US) + END)
   }
   const again = () => { try { if (reading && !bash) send(false) } catch {} }
   const next = () => {
     clearTimeout(timer); const d = new Date(), minute = 60050 - d.getSeconds() * 1000 - d.getMilliseconds()
-    timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading && !(name && art(name, q)) ? Math.min(3000, minute) : minute)
+    timer = setTimeout(() => { alive(); if (reading) { readSystem(); setTimeout(() => { again(); next() }, 150) } else next() }, cpu < 0 ? 900 : Date.now() - asked < 300000 && reading && !(name && art(name, q) !== NONE) ? Math.min(3000, minute) : minute)
   }
   const answer = asked => {
     let left = 1 + (cpu < 0), over = false; const done = () => { if (over || --left > 0) return; over = true; clearTimeout(late); if (asked !== q) return; try { send(true) } catch (e) { process.stdout.write([q.id, '', '', '', ''].join(US) + END) } }
@@ -275,7 +306,8 @@ function serve(parent, bash) {
       if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; q.rows = Number(f[2]) || q.rows; again() } continue }
       q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80, rows: Number(f[6]) || 24, again: Number(f[7]) || 0 }
       asked = Date.now(); reading = true; readCpu()
-      if (bash) { answer(q); next(); continue }
+      // VS Code starts to take pictures a moment after a tab opens, so the first prompt with its greeting waits a little there
+      if (bash || app === 'vscode' && (!greeted || q.again)) { answer(q); next(); continue }
       try { send(true) } catch (e) { process.stdout.write([q.id, '', '', ''].join(US) + END); if (env.TERMINAL_THEMES_DEBUG) console.error(e) }
       if (branch) startGit(q.cwd, again); next()
     }
@@ -288,4 +320,4 @@ function serve(parent, bash) {
 if (require.main === module) {
   const [cmd, a, shell] = process.argv.slice(2)
   if (cmd === 'serve') serve(Number(a), shell === 'bash')
-} else module.exports = { load, rowsFor, Item, promptFor, hello, greeting, art, suit, forZsh, visible, memoryFrom, batteryFrom, batteryIn, widthOf, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }
+} else module.exports = { load, rowsFor, turning, Item, promptFor, hello, greeting, art, suit, forZsh, visible, memoryFrom, batteryFrom, batteryIn, widthOf, near, test: o => { fixed = o.now; sep = o.sep; G.Items = () => o.items.map(x => new Item(x)) }, notes }

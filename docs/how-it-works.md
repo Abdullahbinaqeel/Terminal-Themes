@@ -35,6 +35,8 @@ The `.cs` file is compiled on your own PC the first time you open a tab with tha
 
 The readings refresh every 3 seconds, and once a minute after 5 quiet minutes.
 
+`station` and `cassette` also move for half a second when the branch changes inside the same repository. Typing ends it at once, so it never holds you up.
+
 ## On a Mac
 
 Everything is in `~/.terminal-themes`, and one marked block at the end of `~/.zshrc` loads it.
