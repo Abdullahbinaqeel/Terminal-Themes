@@ -301,7 +301,8 @@ function serve(parent, bash) {
       if (f[0] === 'size') { if (q) { q.columns = Number(f[1]) || q.columns; q.rows = Number(f[2]) || q.rows; again() } continue }
       q = { id: f[0], cwd: f[1], ok: ['0', '130', '148'].includes(f[2]), ms: Number(f[3]) || 0, venv: f[4] || '', columns: Number(f[5]) || 80, rows: Number(f[6]) || 24, again: Number(f[7]) || 0 }
       asked = Date.now(); reading = true; readCpu()
-      if (bash) { answer(q); next(); continue }
+      // VS Code starts to take pictures a moment after a tab opens, so the first prompt with its greeting waits a little there
+      if (bash || app === 'vscode' && (!greeted || q.again)) { answer(q); next(); continue }
       try { send(true) } catch (e) { process.stdout.write([q.id, '', '', ''].join(US) + END); if (env.TERMINAL_THEMES_DEBUG) console.error(e) }
       if (branch) startGit(q.cwd, again); next()
     }

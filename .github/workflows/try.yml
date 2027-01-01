@@ -4,7 +4,7 @@ on: { push: { branches: [linux] } }
 permissions: { contents: read }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { mode: [old-git, new-git, new-plain, new-gitoff] } }
+    strategy: { fail-fast: false, matrix: { mode: [now-1, now-2, wait-1, wait-2] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -13,10 +13,6 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: |
-          M=${{ matrix.mode }}; [ $M != old-git ] || git checkout 58e8742 -- mac/load.zsh mac/draw.js
-          sed -i -e 's/SHELLS="bash zsh"/SHELLS=zsh/' -e 's/\$T koi "touge.*rose=theme off~n"/$T koi koi koi "orbit=sleep 6~r" koi kapow koi koi/' source/vscode-test.sh
-          [ $M != new-gitoff ] || sed -i 's/{\\"workbench.startupEditor/{\\"git.enabled\\":false,\\"workbench.startupEditor/' source/vscode-test.sh
-          [ $M = new-plain ] || { mkdir -p /tmp/work; git -C /tmp/work init -qb two; }
-          grep -c "koi koi koi" source/vscode-test.sh
+          node .github/workflows/try.js ${{ matrix.mode }}; bash -n source/vscode-test.sh
           sudo apt-get -qq update; sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y xvfb openbox dbus-x11 zsh fonts-dejavu libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 libsecret-1-0 libxkbfile1 > /dev/null
           xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash source/vscode-test.sh
