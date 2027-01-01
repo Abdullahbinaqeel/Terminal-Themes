@@ -37,7 +37,7 @@ function Layout(w)
     Wide(a, inner); Wide(b, inner); Add(L()); Place(w, inner + 6, Where(shown, Dim, Text), f => L(), L(), null);
 }
 module.exports = {
-  Layout, mark: Mark, pre: "", square: false, Widest: 24, turns: true,
+  Layout, mark: Mark, pre: "", square: false, Widest: 24, turns: true, solid: true,
   colors: {"Text": "1D3138", "Soft": "3A525A", "Dim": "4B626A", "Orange": "0B6E60", "Surface": "C6D9D6", "Off": "A9C0BF", "Red": "A8321F", "Rail": "7C979B", "Fail": "A8321F"},
   soft: '3A525A', faint: '4B626A', markFail: 'A8321F', failInk: 'FFFFFF', failBack: 'B3262B',
   hello: (part, who) => `  ${Bold(Color(Orange, `Good ${part}, ${who}`))}\n  ${Color(Dim, `the next train leaves from this terminal`)}`

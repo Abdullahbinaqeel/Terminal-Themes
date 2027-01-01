@@ -41,11 +41,11 @@ _tt_show() {
 }
 # VS Code: lays the theme's picture over the right side, see-through, and puts the cursor back. The picture goes in parts of 4096 signs.
 _tt_picture() {
-  local d p
+  local d p a=$_tt_art[3]; (( BUFFERLINES > 1 )) && a=${a%%$'\x03'*}; a=${a/$'\x03'/}
   if [[ $_tt_art_of != $_tt_art[1] ]]; then
     d=$(base64 < "$_tt_root/themes/$_tt_art[1]/wide.png" | tr -d '\r\n'); while (( $#d > 4096 )); do p+="m=1;${d[1,4096]}"$'\e\\\e_G'; d=${d[4097,-1]}; done; _tt_art_data="$p"m=0\;$d$'\e\\' _tt_art_of=$_tt_art[1]
   fi
-  print -rn -- $'\e7\e_Ga=t,f=100,q=2,i='"$_tt_art[2],$_tt_art_data$_tt_art[3]"
+  print -rn -- $'\e7\e_Ga=t,f=100,q=2,i='"$_tt_art[2],$_tt_art_data$a"
 }
 _tt_ready() { (( $#_tt_art == 3 )) && [[ $CONTEXT == start ]] && _tt_picture; return 0 }
 _tt_wipe() { zle .clear-screen; (( $#_tt_art != 3 )) || { zle -R; _tt_picture } }

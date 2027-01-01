@@ -214,14 +214,19 @@ function greeting(design, name, q, bash) {
 
 // The same picture for the right side of the whole terminal, see-through, laid over it with every prompt: "theme US number US codes that place it".
 // One piece for each row, because VS Code drops a piece when its last row is erased. A piece may come out a row taller, so the last row stays empty.
+// A board with a ground of its own stays in front of the picture: its rows are written once more, counted up from the input. zsh leaves that out (after \x03) while you type more than one row.
+function board(name, q, bash) {
+  if (!load(name)?.solid) return ''; const below = k => lens.slice(k).reduce((a, x) => a + Math.max(1, Math.ceil(x / q.columns)), 0); if (below(0) + 2 > q.rows) return ''
+  const t = rows.map((r, k) => r.includes(E + '[48;') ? `${E}8${E}[${below(k)}A\r${suit(r)}${E}[0m` : '').join(''); return t && `${bash ? '' : '\x03'}${t}${E}8`
+}
 let laid = 0; const NONE = '\x1f\x1f'
-function art(name, q) {
+function art(name, q, bash) {
   try {
     const at = /^1\.(\d+)/.exec(env.TERM_PROGRAM_VERSION || ''); if (app !== 'vscode' || !at || at[1] < 110 || q.columns < 60 || q.rows < 8 || !fs.existsSync(path.join(root, 'vscode.txt'))) return NONE
     const dir = path.join(root, 'themes', path.basename(name)), ratio = Number(fs.readFileSync(path.join(dir, 'small.txt'), 'utf8').split('\n')[2]), png = fs.readFileSync(path.join(dir, 'wide.png')), w = png.readUInt32BE(16), h = png.readUInt32BE(20)
     const cols = Math.floor(Math.min((q.rows - 1) * ratio, q.columns * .6)), high = Math.min(q.rows - 1, Math.ceil(cols / ratio)), id = 7000 + ++laid % 200; if (!(cols > 0)) return NONE
     const rows = Array.from({ length: high }, (_, y) => { const from = Math.round(y * h / high); return `${E}[${q.rows - high + y};${q.columns - cols + 1}H${E}_Ga=p,i=${id},q=2,C=1,c=${cols},r=1,x=0,y=${from},w=${w},h=${Math.round((y + 1) * h / high) - from}${E}\\` })
-    return [path.basename(name), id, `${rows.join('')}${E}8`].join(US)
+    return [path.basename(name), id, `${rows.join('')}${E}8${board(name, q, bash)}`].join(US)
   } catch { return NONE }
 }
 
@@ -274,7 +279,7 @@ function serve(parent, bash) {
     const turns = force ? turning(design, q) : ''
     if (bash) {
       const p = suit(promptFor(design, q)), rows = p.split('\n'), greet = greeted && !q.again ? '' : greeting(design, name, q, true); greeted = true; q.again = false
-      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, '')), art(name, q), turns].join(US) + END); return
+      process.stdout.write([q.id, forBash(p), suit('  ' + Color(design.faint, '\x02') + '  '), suit(Color(design.soft, '\x02')), greet, rows.length - 1, widthOf(rows.at(-1).replace(/\x1b\[[\d;]*m/g, '')), art(name, q, true), turns].join(US) + END); return
     }
     const p = forZsh(suit(promptFor(design, q))), greet = greeted && !q.again ? '' : greeting(design, name, q); q.again = false; if (!force && p === last) return; last = p; greeted = true
     process.stdout.write([q.id, p, forZsh(suit('  ' + Color(design.faint, '\x01') + '  ')), forZsh(suit(Color(design.soft, '\x01'))), greet, art(name, q), turns].join(US) + END)

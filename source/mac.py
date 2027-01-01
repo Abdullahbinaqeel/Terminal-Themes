@@ -102,7 +102,7 @@ def build(name):
 const Mark = {q(mark)}
 {translate(body.rstrip())}{chr(10)+SUN if sun else ''}
 module.exports = {{
-  Layout, mark: Mark, pre: {q(pre)}, square: {q('Color(Dim, "[")' in cs)}, Widest: {wide[1] if wide else 24},{' turns: true,' if 'static void Turn()' in cs else ''}
+  Layout, mark: Mark, pre: {q(pre)}, square: {q('Color(Dim, "[")' in cs)}, Widest: {wide[1] if wide else 24},{' turns: true,' if 'static void Turn()' in cs else ''}{' solid: true,' if 'const string Board' in cs else ''}
   colors: {q(colors)},
   soft: '{mono('Soft')}', faint: '{mono('Faint')}', markFail: '{mono('Red')}', failInk: '{val(fail[1])}', failBack: '{val(fail[2])}',
   hello: (part, who) => {hello}
