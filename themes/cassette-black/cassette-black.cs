@@ -155,7 +155,7 @@ public static class Monolith
     static Line Tape(bool brief, int w)
     {
         if (branch == "" || brief && Math.Max(branch.Length, 10) + venv.Length + rightLen + 22 > w) return Git(brief, Orange, Soft); string note; if (brief || hideNote || !notes.TryGetValue(dir, out note)) note = "";
-        var o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25C9 ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25C9").T(Shell, "\uE0B4");
+        var o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25CF ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25CF").T(Shell, "\uE0B4");
         if (note != "") { if (note.IndexOf("changed") > 0) o.Sp(2).T(Rec, "\u25CF ").B(Rec, "REC"); o.Sp(2).T(Soft, note); }
         if (venv != "") o.Sp(2).T(Soft, venv); if (admin) o.Sp(2).T(Orange, "admin"); return o;
     }

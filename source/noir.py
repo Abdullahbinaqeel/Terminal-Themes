@@ -27,7 +27,7 @@ def recolour(n,h):
     fixed={'motherboard':{'0A1512':s,'E0B044':h,'14110D':'000000'},'pocket':{'5E7A1C':off,'0C2E0D':h},'mochi':{'FFD0DE':s2},
       'boba':{'DDB58C':part(h,.42),'BFD19C':part(h,.3),'D3BEE0':part(h,.36),'F2BFB0':part(h,.26),'EBCB85':part(h,.4),'4A2A1C':mix(h,W,.35),'FBF3E6':part(h,.62),'EACFAE':s2,'EFA08C':'5E2A1E'},
       'ukiyo':{'B9301A':h,'FBF3E2':'000000','F6D9C8':'2A0E06','2C6590':part(h,.8),'A9B9BA':off,'1B4F86':h},'printout':{'1F5FA8':h},'mecha':{'A8FF3E':h},'redline':{'7A1F27':part(h,.5)},
-      'station':{'33444C':s,'50656E':s2,'F7F8F2':mix(h,W,.8),'F9CB78':h,'C3D0D1':mix(h,'9A9A9A',.55),'7FD9C4':h,'71868D':part(h,.45),'FFB3A0':'FFB45A','2FA58F':h},'cassette':{'C9553F':part(h,.42),'FFF6E2':mix(h,W,.6),'FFF9EC':mix(h,W,.35),'2A2344':'000000','B3202B':'FFC04A','2F9185':part(h,.5),'D1901A':part(h,.75),'DB5636':mix(h,W,.35)}}.get(n,{})
+      'station':{'33444C':s,'50656E':s2,'F7F8F2':mix(h,W,.8),'F9CB78':h,'C3D0D1':mix(h,'9A9A9A',.55),'7FD9C4':h,'71868D':part(h,.45),'FFB3A0':'FFB45A','2FA58F':h},'cassette':{'B5432E':part(h,.42),'FFF6E2':mix(h,W,.6),'FFF9EC':mix(h,W,.35),'2A2344':'000000','B3202B':'FFC04A','2F9185':part(h,.5),'D1901A':part(h,.75),'DB5636':mix(h,W,.35)}}.get(n,{})
     sub=lambda t:re.sub(r'''(?<=['"])(@?)([0-9A-F]{6})(?=['"])''',lambda m:m[2] if m[1] else fixed.get(m[2]) or shade(m[2],h),t)
     d['cs'],d['js']=sub(cs),sub(js); return d
 N={}

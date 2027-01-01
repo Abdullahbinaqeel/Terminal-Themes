@@ -12,7 +12,7 @@ function Slid(t)
 function Tape(brief, w)
 {
     if (branch == "" || brief && M.Max(branch.length, 10) + venv.length + rightLen + 22 > w) return Git(brief, Orange, Soft); let note; if (brief || hideNote || !notes.TryGetValue(dir, $ => note = $)) note = "";
-    let o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25C9 ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25C9").T(Shell, "\uE0B4");
+    let o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25CF ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25CF").T(Shell, "\uE0B4");
     if (note != "") { if (note.indexOf("changed") > 0) o.Sp(2).T(Rec, "\u25CF ").B(Rec, "REC"); o.Sp(2).T(Soft, note); }
     if (venv != "") o.Sp(2).T(Soft, venv); if (admin) o.Sp(2).T(Orange, "admin"); return o;
 }

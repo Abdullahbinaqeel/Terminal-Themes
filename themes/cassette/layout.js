@@ -2,7 +2,7 @@
 // Built by source/mac.py from cassette.cs and cassette.ps1 - change the design there, not here.
 const Mark = "▸"
 // A tape deck: a level meter for every reading and a tape with the git branch on its label. Another branch slides in as a new tape. Files that are not committed yet turn on REC.
-const Shell = "C9553F", Reel = "FFF6E2", Paper = "FFF9EC", Pen = "2A2344", Rec = "B3202B", Low1 = "2F9185", Mid1 = "D1901A", High1 = "DB5636";
+const Shell = "B5432E", Reel = "FFF6E2", Paper = "FFF9EC", Pen = "2A2344", Rec = "B3202B", Low1 = "2F9185", Mid1 = "D1901A", High1 = "DB5636";
 // The new tape pushes the old one out.
 function Slid(t)
 {
@@ -12,7 +12,7 @@ function Slid(t)
 function Tape(brief, w)
 {
     if (branch == "" || brief && M.Max(branch.length, 10) + venv.length + rightLen + 22 > w) return Git(brief, Orange, Soft); let note; if (brief || hideNote || !notes.TryGetValue(dir, $ => note = $)) note = "";
-    let o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25C9 ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25C9").T(Shell, "\uE0B4");
+    let o = L().T(Shell, "\uE0B6").On(Shell, Reel, "\u25CF ").On(Paper, Pen, " " + Slid(branch) + " ", true).On(Shell, Reel, " \u25CF").T(Shell, "\uE0B4");
     if (note != "") { if (note.indexOf("changed") > 0) o.Sp(2).T(Rec, "\u25CF ").B(Rec, "REC"); o.Sp(2).T(Soft, note); }
     if (venv != "") o.Sp(2).T(Soft, venv); if (admin) o.Sp(2).T(Orange, "admin"); return o;
 }
