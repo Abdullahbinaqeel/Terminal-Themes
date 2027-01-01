@@ -1,6 +1,0 @@
-// only for the experiment: asks the terminal what it can do right before the greeting is printed, and keeps the answer
-const fs = require('fs'), mode = process.argv[2]; let z = fs.readFileSync('mac/load.zsh', 'utf8'); const a = 'then print -rn -- "$f[5]"; fi; export'
-if (z.split(a).length !== 2) throw Error('zsh'); z = z.replace(a, () => `then local o=$(stty -g </dev/tty); stty -icanon -echo min 0 time 10 </dev/tty; print -n '\\e[c' >/dev/tty; print -r -- "$EPOCHREALTIME $(<$_tt_root/current.txt) $(dd bs=64 count=1 </dev/tty 2>/dev/null | cat -v)" >> /tmp/da.txt; stty $o </dev/tty; print -rn -- "$f[5]"; fi; export`); fs.writeFileSync('mac/load.zsh', z)
-if (mode.startsWith('now')) { let d = fs.readFileSync('mac/draw.js', 'utf8'); const b = "if (bash || app === 'vscode' && (!greeted || q.again))"; if (!d.includes(b)) throw Error('js'); fs.writeFileSync('mac/draw.js', d.replace(b, 'if (bash)')) }
-let t = fs.readFileSync('source/vscode-test.sh', 'utf8'); const c = 'node source/vscode-test.js "$out/$sh" $T koi "touge'; if (!t.includes(c)) throw Error('sh')
-t = t.replace(c, () => '[ $sh = bash ] || { node source/vscode-test.js "$out/$sh" $T koi touge koi orbit koi groove koi kapow koi lily | sed "s/^/$sh /"; cat /tmp/da.txt | sed "s/^/asked /"; exit; }\n  ' + c); fs.writeFileSync('source/vscode-test.sh', t)
