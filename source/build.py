@@ -96,3 +96,4 @@ def build(name):
 if __name__=='__main__':
     with ThreadPoolExecutor(3) as ex:
         for r in ex.map(build,sys.argv[1:] or list(THEMES)): print(r)
+    subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name('small.py')),*(sys.argv[1:] or list(THEMES))],check=True)   # the pictures for VS Code, because the folder was emptied

@@ -5,6 +5,7 @@ if (-not $Names) { $Names = (Get-ChildItem "$PSScriptRoot\..\themes" -Directory)
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "terminal-themes-check-$PID"; $repo = "$tmp\my-app"; New-Item -ItemType Directory -Force $repo | Out-Null
 git -C $repo init -q -b main; 1..5 | ForEach-Object { Set-Content "$repo\$_.txt" $_ }
 foreach ($name in $Names) {
+    foreach ($f in "$name.cs", "$name.ps1", 'layout.js', 'statusline.js', 'small.png', 'wide.png', 'full.png', 'small.txt', 'theme.json') { if (-not (Test-Path "$PSScriptRoot\..\themes\$name\$f")) { $bad++; "$name has no $f" } }
     $dll = "$tmp\$name.dll"; Add-Type -Path "$PSScriptRoot\..\themes\$name\$name.cs" -ReferencedAssemblies System.Core -OutputAssembly $dll
     $t = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll)).GetType('Monolith'); $m = $t.GetMethod('Rows'); $worst = 999
     foreach ($w in 40..200) { foreach ($c in @(@('C:\Users\someone', 'C:\Users\someone', 0), @($repo, $repo, 8), @('D:\a rather long folder name\with another one\and one more to be sure\the end', $repo, 14), @('Env:\', $null, 0))) {
